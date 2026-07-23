@@ -1,4 +1,10 @@
-import { pgTable, uuid, text, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, vector, index } from "drizzle-orm/pg-core";
+
+/** Matches OpenAI's text-embedding-3-small output dimension. */
+export const EMBEDDING_DIMENSIONS = 1536;
+
+export const RAMAS_DERECHO = ["civil_comercial", "laboral", "penal"] as const;
+export type RamaDerecho = (typeof RAMAS_DERECHO)[number];
 
 /**
  * `profiles.id` is a FK to Supabase's `auth.users(id)` (added via raw SQL in
@@ -54,6 +60,40 @@ export const rateLimitEvents = pgTable("rate_limit_events", {
     .defaultNow(),
 });
 
+/**
+ * Chunked, embedded legal corpus (issue #3) — grounds the AI consultation's
+ * citations (issue #4) so it can only cite articles that were actually
+ * retrieved, never hallucinated. v1 scope: codes/statutes only, 3 branches
+ * (civil_comercial, laboral, penal) — see epic #1 for why jurisprudencia is
+ * out of scope.
+ */
+export const legalCorpusChunks = pgTable(
+  "legal_corpus_chunks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    codigo: text("codigo").notNull(),
+    articulo: text("articulo").notNull(),
+    ramaDerecho: text("rama_derecho", { enum: RAMAS_DERECHO }).notNull(),
+    texto: text("texto").notNull(),
+    // Source URL for traceability — every citation should be able to point
+    // back to exactly where it came from.
+    fuenteUrl: text("fuente_url").notNull(),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
+    ingestedAt: timestamp("ingested_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // ivfflat needs `lists` tuned to row count; fine as a default for v1's
+    // corpus size (thousands of articles, not millions). Revisit if
+    // retrieval quality/latency suffers once real data is loaded.
+    index("legal_corpus_chunks_embedding_idx").using(
+      "ivfflat",
+      table.embedding.op("vector_cosine_ops"),
+    ),
+  ],
+);
+
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
+export type LegalCorpusChunk = typeof legalCorpusChunks.$inferSelect;
+export type NewLegalCorpusChunk = typeof legalCorpusChunks.$inferInsert;
