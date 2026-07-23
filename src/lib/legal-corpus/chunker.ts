@@ -56,13 +56,19 @@ export type ArticleChunk = {
 };
 
 // Matches "ARTICULO 1°", "ARTICULO 12 bis", "Artículo 45 ter", etc.
-// InfoLEG uses at least two separator styles before the article body across
-// different documents (confirmed against the real texact.htm pages): a bare
-// em-dash ("ARTICULO 1° —", used in the enacting-law preamble) and a
-// period-then-hyphen ("ARTICULO 1°.-", used in the actual code body/Anexo).
-// The optional "." plus one-or-more dash-like characters covers both.
+// InfoLEG uses several separator styles before the article body — confirmed
+// against the real texact.htm pages, including two publisher typos found in
+// the live Código Civil y Comercial text (Art. 762 and 1536 use a comma
+// instead of a period): bare em-dash ("1° —"), period-hyphen ("1°.-"), and
+// comma-hyphen ("762,-"). A dash character is always required — deliberately
+// NOT matching on a bare trailing period, since "conforme al artículo 5."
+// (an ordinary sentence-final citation, not a new article) would otherwise
+// false-positive and incorrectly split real article text. This means a rare
+// publisher inconsistency with no dash at all (e.g. "ARTICULO 1272." — found
+// once in ~2700 real articles) is a known, deliberate gap; catch it via
+// post-ingestion article-count QA, not a riskier regex.
 const ARTICLE_MARKER =
-  /art[ií]culo\s+(\d+)\s*°?\s*(bis|ter|quater|quinquies|sexies)?\s*\.?\s*[—–-]+\s*/gi;
+  /art[ií]culo\s+(\d+)\s*°?\s*(bis|ter|quater|quinquies|sexies)?\s*[.,]?\s*[—–-]+\s*/gi;
 
 /**
  * Splits plain text (already run through htmlToPlainText) into per-article

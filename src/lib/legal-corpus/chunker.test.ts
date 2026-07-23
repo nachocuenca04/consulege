@@ -73,6 +73,18 @@ sometidos a su jurisdicción.
     expect(chunks[0].texto).toBe("Fuentes y aplicación. Los casos que este Código rige.");
   });
 
+  it("handles the comma-hyphen typo variant found in the real source (Art. 762, 1536)", () => {
+    const text = "ARTICULO 762,- Individualización. Cuerpo del articulo.\nARTICULO 763 — Siguiente.";
+    const chunks = chunkByArticle(text);
+    expect(chunks[0].articulo).toBe("Art. 762");
+    expect(chunks[0].texto).toBe("Individualización. Cuerpo del articulo.");
+  });
+
+  it("does NOT match a bare trailing period as a marker (avoids false-splitting an ordinary sentence-final citation)", () => {
+    const text = "El primer articulo remite a lo dispuesto en el artículo 5. Además corresponde señalar otras cuestiones conexas.";
+    expect(chunkByArticle(text)).toEqual([]);
+  });
+
   it("is case-insensitive and tolerates the accented 'Artículo' variant", () => {
     const text = "Artículo 5° — Cuerpo con articulo acentuado.";
     const chunks = chunkByArticle(text);
