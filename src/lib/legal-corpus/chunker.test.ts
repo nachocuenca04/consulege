@@ -1,0 +1,93 @@
+import { describe, it, expect } from "vitest";
+import { htmlToPlainText, chunkByArticle } from "./chunker";
+
+describe("htmlToPlainText", () => {
+  it("strips tags and decodes the em-dash entity InfoLEG uses before article bodies", () => {
+    const html =
+      '<span style="font-weight: bold;">ARTICULO 1&deg; &#8212;</span> Texto del articulo.<br>';
+    expect(htmlToPlainText(html)).toContain("ARTICULO 1° — Texto del articulo.");
+  });
+
+  it("decodes accented characters", () => {
+    expect(htmlToPlainText("Art&iacute;culo con acentuaci&oacute;n y &ntilde;")).toBe(
+      "Artículo con acentuación y ñ",
+    );
+  });
+
+  it("converts <br> and block-closing tags to newlines", () => {
+    const html = "Primera linea.<br>Segunda linea.</p>Tercera.";
+    const text = htmlToPlainText(html);
+    expect(text).toBe("Primera linea.\nSegunda linea.\nTercera.");
+  });
+});
+
+describe("chunkByArticle", () => {
+  // Modeled directly on the real Código Civil y Comercial texact.htm markup
+  // (fetched and inspected during the issue #3 spike), after htmlToPlainText.
+  const sample = `
+El Senado y Camara de Diputados de la Nacion Argentina reunidos en Congreso sancionan con fuerza de Ley:
+
+ARTICULO 1° — Fuentes y aplicación. Los casos que este Código rige deben ser
+resueltos según las leyes que resulten aplicables.
+
+ARTICULO 2° — Interpretación. La ley debe ser interpretada teniendo en cuenta
+sus palabras, sus finalidades y las leyes análogas.
+
+ARTICULO 3° — Deber de resolver. El juez debe resolver los asuntos que sean
+sometidos a su jurisdicción.
+`;
+
+  it("extracts every article as a separate chunk", () => {
+    const chunks = chunkByArticle(sample);
+    expect(chunks).toHaveLength(3);
+    expect(chunks.map((c) => c.articulo)).toEqual(["Art. 1", "Art. 2", "Art. 3"]);
+  });
+
+  it("captures the correct body text for each article, excluding the marker and the next one", () => {
+    const chunks = chunkByArticle(sample);
+    expect(chunks[0].texto).toBe(
+      "Fuentes y aplicación. Los casos que este Código rige deben ser\nresueltos según las leyes que resulten aplicables.",
+    );
+    expect(chunks[0].texto).not.toContain("ARTICULO 2");
+  });
+
+  it("drops preamble text before the first article marker", () => {
+    const chunks = chunkByArticle(sample);
+    expect(chunks.every((c) => !c.texto.includes("Congreso sancionan"))).toBe(true);
+  });
+
+  it("handles 'bis'/'ter' suffixed articles", () => {
+    const text = "ARTICULO 12 bis — Cuerpo del articulo bis.\nARTICULO 13 — Siguiente articulo.";
+    const chunks = chunkByArticle(text);
+    expect(chunks[0].articulo).toBe("Art. 12 bis");
+    expect(chunks[0].texto).toBe("Cuerpo del articulo bis.");
+  });
+
+  it("handles the period-hyphen separator InfoLEG uses in the actual code body (vs the bare em-dash in enacting-law preambles)", () => {
+    // Modeled on the real Anexo I markup: "ARTICULO 1°.- Fuentes y aplicación..."
+    const text =
+      "ARTICULO 1°.- Fuentes y aplicación. Los casos que este Código rige.\nARTICULO 2°.- Interpretación. La ley debe ser interpretada.";
+    const chunks = chunkByArticle(text);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0].articulo).toBe("Art. 1");
+    expect(chunks[0].texto).toBe("Fuentes y aplicación. Los casos que este Código rige.");
+  });
+
+  it("is case-insensitive and tolerates the accented 'Artículo' variant", () => {
+    const text = "Artículo 5° — Cuerpo con articulo acentuado.";
+    const chunks = chunkByArticle(text);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].articulo).toBe("Art. 5");
+  });
+
+  it("returns an empty array for text with no article markers", () => {
+    expect(chunkByArticle("Texto sin ningun articulo aca.")).toEqual([]);
+  });
+
+  it("skips a marker with no body text before the next one", () => {
+    const text = "ARTICULO 1° —\nARTICULO 2° — Cuerpo real.";
+    const chunks = chunkByArticle(text);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].articulo).toBe("Art. 2");
+  });
+});
