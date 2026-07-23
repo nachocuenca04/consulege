@@ -85,6 +85,14 @@ sometidos a su jurisdicción.
     expect(chunkByArticle(text)).toEqual([]);
   });
 
+  it("handles the masculine ordinal indicator 'º' (U+00BA), distinct from the degree sign '°' (U+00B0) used elsewhere (Código Penal uses 'º')", () => {
+    const text = "ARTICULO 1º.- Cuerpo con ordinal masculino.\nARTICULO 2º.- Siguiente.";
+    const chunks = chunkByArticle(text);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0].articulo).toBe("Art. 1");
+    expect(chunks[0].texto).toBe("Cuerpo con ordinal masculino.");
+  });
+
   it("is case-insensitive and tolerates the accented 'Artículo' variant", () => {
     const text = "Artículo 5° — Cuerpo con articulo acentuado.";
     const chunks = chunkByArticle(text);

@@ -16,6 +16,13 @@
 export type ExtractRangeOptions = {
   /** Substring where the substantive body begins (inclusive). Omit to start from the top. */
   startMarker?: string;
+  /**
+   * Which occurrence of startMarker to use. Defaults to "first". Several
+   * InfoLEG documents mention the real start-of-body marker once early in a
+   * table-of-contents/nav block before its real occurrence (confirmed in
+   * both the Civil Code and Código Penal) — pass "last" for those.
+   */
+  startMarkerOccurrence?: "first" | "last";
   /** Substring where the substantive body ends (exclusive) — matched at its LAST occurrence. */
   endMarker?: string;
 };
@@ -29,11 +36,12 @@ export class BoundaryMarkerNotFoundError extends Error {
 
 export function extractSubstantiveRange(
   text: string,
-  { startMarker, endMarker }: ExtractRangeOptions,
+  { startMarker, startMarkerOccurrence = "first", endMarker }: ExtractRangeOptions,
 ): string {
   let start = 0;
   if (startMarker) {
-    const idx = text.indexOf(startMarker);
+    const idx =
+      startMarkerOccurrence === "last" ? text.lastIndexOf(startMarker) : text.indexOf(startMarker);
     if (idx === -1) throw new BoundaryMarkerNotFoundError(startMarker, "start");
     start = idx;
   }

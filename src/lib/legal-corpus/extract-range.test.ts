@@ -33,6 +33,16 @@ describe("extractSubstantiveRange", () => {
     ).not.toContain("footnotes here");
   });
 
+  it("uses the LAST occurrence of startMarker when startMarkerOccurrence is 'last'", () => {
+    const withEarlyMention = "TOC: LIBRO PRIMERO mentioned here\nnoise\nLIBRO PRIMERO\nreal content";
+    expect(
+      extractSubstantiveRange(withEarlyMention, {
+        startMarker: "LIBRO PRIMERO",
+        startMarkerOccurrence: "last",
+      }),
+    ).toBe("LIBRO PRIMERO\nreal content");
+  });
+
   it("throws BoundaryMarkerNotFoundError when startMarker isn't present", () => {
     expect(() => extractSubstantiveRange(doc, { startMarker: "NOPE" })).toThrow(
       BoundaryMarkerNotFoundError,

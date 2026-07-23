@@ -60,7 +60,12 @@ export type ArticleChunk = {
 // against the real texact.htm pages, including two publisher typos found in
 // the live Código Civil y Comercial text (Art. 762 and 1536 use a comma
 // instead of a period): bare em-dash ("1° —"), period-hyphen ("1°.-"), and
-// comma-hyphen ("762,-"). A dash character is always required — deliberately
+// comma-hyphen ("762,-"). "°" (degree sign, U+00B0) and "º" (masculine
+// ordinal indicator, U+00BA) are both accepted — visually near-identical but
+// distinct characters, and Código Penal uses "º" where the Civil Code uses
+// "°"; missing this silently dropped Art. 1-9 entirely (the whole regex
+// failed to match, not just the ordinal) until caught by validating against
+// the real document. A dash character is always required — deliberately
 // NOT matching on a bare trailing period, since "conforme al artículo 5."
 // (an ordinary sentence-final citation, not a new article) would otherwise
 // false-positive and incorrectly split real article text. This means a rare
@@ -68,7 +73,7 @@ export type ArticleChunk = {
 // once in ~2700 real articles) is a known, deliberate gap; catch it via
 // post-ingestion article-count QA, not a riskier regex.
 const ARTICLE_MARKER =
-  /art[ií]culo\s+(\d+)\s*°?\s*(bis|ter|quater|quinquies|sexies)?\s*[.,]?\s*[—–-]+\s*/gi;
+  /art[ií]culo\s+(\d+)\s*[°º]?\s*(bis|ter|quater|quinquies|sexies)?\s*[.,]?\s*[—–-]+\s*/gi;
 
 /**
  * Splits plain text (already run through htmlToPlainText) into per-article
