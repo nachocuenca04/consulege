@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, date } from "drizzle-orm/pg-core";
 
 /**
  * `profiles.id` is a FK to Supabase's `auth.users(id)` (added via raw SQL in
@@ -54,6 +54,47 @@ export const rateLimitEvents = pgTable("rate_limit_events", {
     .defaultNow(),
 });
 
+// Shared with issue #3/#4's rama_derecho — defined here too since this
+// branch was cut from Foundation before that schema landed. Expect a small
+// merge conflict resolving to one definition when both branches merge.
+export const RAMAS_DERECHO = ["civil_comercial", "laboral", "penal"] as const;
+export type RamaDerecho = (typeof RAMAS_DERECHO)[number];
+
+export const ESTADOS_VERIFICACION = ["pendiente", "verificado", "rechazado"] as const;
+export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
+
+/**
+ * dni_cuit and matricula are stored as AES-256-GCM ciphertext (base64),
+ * encrypted/decrypted in the application layer (lib/crypto/pii.ts) — not
+ * plaintext, even though the database itself is encrypted at rest. See
+ * issue #5.
+ */
+export const profesionales = pgTable("profesionales", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id),
+  dniCuit: text("dni_cuit").notNull(),
+  matricula: text("matricula").notNull(),
+  colegio: text("colegio").notNull().default("Colegio de Abogados de Mendoza"),
+  especialidad: text("especialidad").array().notNull(),
+  estadoVerificacion: text("estado_verificacion", { enum: ESTADOS_VERIFICACION })
+    .notNull()
+    .default("pendiente"),
+  verificadoPor: uuid("verificado_por").references(() => profiles.id),
+  verificadoEn: timestamp("verificado_en", { withTimezone: true }),
+  // Tracked only in v1 — no automated reminder/enforcement (epic #1 scope).
+  revalidaEn: date("revalida_en"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
+export type Profesional = typeof profesionales.$inferSelect;
+export type NewProfesional = typeof profesionales.$inferInsert;
