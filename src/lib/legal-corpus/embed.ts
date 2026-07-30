@@ -29,7 +29,7 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
 
   const openai = getClient();
-  const results: number[][] = [];
+  const results: number[][] = new Array(texts.length);
 
   for (let i = 0; i < texts.length; i += MAX_BATCH_SIZE) {
     const batch = texts.slice(i, i + MAX_BATCH_SIZE);
@@ -38,8 +38,15 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
       input: batch,
       dimensions: EMBEDDING_DIMENSIONS,
     });
+    // OpenAI does NOT guarantee response.data is in input order — each item
+    // carries its own `index` precisely so callers can place it correctly.
+    // Ignoring that (previously: pushing in received order) silently
+    // misaligned text-to-embedding mappings whenever the API returned
+    // results out of order — caught via a self-retrieval sanity check
+    // against the real ingested corpus, where Art. 1's own text didn't
+    // retrieve Art. 1 at all.
     for (const item of response.data) {
-      results.push(item.embedding);
+      results[i + item.index] = item.embedding;
     }
   }
 

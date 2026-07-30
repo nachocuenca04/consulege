@@ -39,7 +39,7 @@ describe("embedTexts", () => {
     vi.resetModules();
     const { embedTexts } = await import("./embed");
     mockCreate.mockImplementation(async ({ input }: { input: string[] }) => ({
-      data: input.map((_, i) => ({ embedding: [i] })),
+      data: input.map((_, i) => ({ embedding: [i], index: i })),
     }));
 
     const texts = Array.from({ length: 150 }, (_, i) => `texto ${i}`);
@@ -52,12 +52,43 @@ describe("embedTexts", () => {
   it("passes the configured model and dimensions to the API", async () => {
     vi.resetModules();
     const { embedTexts } = await import("./embed");
-    mockCreate.mockResolvedValue({ data: [{ embedding: [0.1, 0.2] }] });
+    mockCreate.mockResolvedValue({ data: [{ embedding: [0.1, 0.2], index: 0 }] });
 
     await embedTexts(["hola"]);
 
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({ model: "text-embedding-3-small", dimensions: 1536 }),
     );
+  });
+
+  it("maps embeddings back to their correct input position using `index`, not response order (OpenAI does not guarantee response order matches input order)", async () => {
+    vi.resetModules();
+    const { embedTexts } = await import("./embed");
+    // Response deliberately reversed vs. input order.
+    mockCreate.mockResolvedValue({
+      data: [
+        { embedding: [2], index: 2 },
+        { embedding: [0], index: 0 },
+        { embedding: [1], index: 1 },
+      ],
+    });
+
+    const result = await embedTexts(["primero", "segundo", "tercero"]);
+
+    expect(result).toEqual([[0], [1], [2]]);
+  });
+
+  it("maps embeddings correctly across multiple batches even when each batch's response is out of order", async () => {
+    vi.resetModules();
+    const { embedTexts } = await import("./embed");
+    mockCreate.mockImplementation(async ({ input }: { input: string[] }) => ({
+      // Reverse each batch's response order.
+      data: input.map((_, i) => ({ embedding: [i], index: i })).reverse(),
+    }));
+
+    const texts = Array.from({ length: 150 }, (_, i) => `texto ${i}`);
+    const result = await embedTexts(texts);
+
+    expect(result.map((e) => e[0])).toEqual(Array.from({ length: 150 }, (_, i) => i % 100));
   });
 });
