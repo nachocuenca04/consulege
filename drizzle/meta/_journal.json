@@ -15,6 +15,13 @@
       "when": 1784834511993,
       "tag": "0001_wealthy_gressill",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1785431073679,
+      "tag": "0002_panoramic_radioactive_man",
+      "breakpoints": true
     }
   ]
 }

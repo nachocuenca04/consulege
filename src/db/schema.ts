@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb, vector, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, vector } from "drizzle-orm/pg-core";
 
 /** Matches OpenAI's text-embedding-3-small output dimension. */
 export const EMBEDDING_DIMENSIONS = 1536;
@@ -67,30 +67,29 @@ export const rateLimitEvents = pgTable("rate_limit_events", {
  * (civil_comercial, laboral, penal) — see epic #1 for why jurisprudencia is
  * out of scope.
  */
-export const legalCorpusChunks = pgTable(
-  "legal_corpus_chunks",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    codigo: text("codigo").notNull(),
-    articulo: text("articulo").notNull(),
-    ramaDerecho: text("rama_derecho", { enum: RAMAS_DERECHO }).notNull(),
-    texto: text("texto").notNull(),
-    // Source URL for traceability — every citation should be able to point
-    // back to exactly where it came from.
-    fuenteUrl: text("fuente_url").notNull(),
-    embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
-    ingestedAt: timestamp("ingested_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    // ivfflat needs `lists` tuned to row count; fine as a default for v1's
-    // corpus size (thousands of articles, not millions). Revisit if
-    // retrieval quality/latency suffers once real data is loaded.
-    index("legal_corpus_chunks_embedding_idx").using(
-      "ivfflat",
-      table.embedding.op("vector_cosine_ops"),
-    ),
-  ],
-);
+export const legalCorpusChunks = pgTable("legal_corpus_chunks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  codigo: text("codigo").notNull(),
+  articulo: text("articulo").notNull(),
+  ramaDerecho: text("rama_derecho", { enum: RAMAS_DERECHO }).notNull(),
+  texto: text("texto").notNull(),
+  // Source URL for traceability — every citation should be able to point
+  // back to exactly where it came from.
+  fuenteUrl: text("fuente_url").notNull(),
+  embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
+  ingestedAt: timestamp("ingested_at", { withTimezone: true }).notNull().defaultNow(),
+});
+// No approximate-nearest-neighbor index (ivfflat/hnsw) on `embedding` —
+// deliberately. Tried ivfflat first; it silently returned far fewer rows
+// than requested (5 instead of the requested 20) when combined with a
+// rama_derecho filter, because ivfflat only scans a small number of index
+// clusters by default (probes=1) and filters *after*, so genuinely
+// matching rows outside the probed clusters are dropped rather than
+// returned. Caught via a live retrieval test that requested top-20 and got
+// 5. At this corpus's scale (~3,300 rows total, not millions), a plain
+// sequential scan is both fast enough and — the part that actually
+// matters here — exact, not approximate. Revisit only if the corpus grows
+// by orders of magnitude.
 
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
