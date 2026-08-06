@@ -1,0 +1,124 @@
+[
+  {
+    "id": "civil-01",
+    "texto_caso": "Alquilo un departamento y mi inquilino no me paga el alquiler hace 3 meses. ¿Qué puedo hacer?",
+    "rama_derecho_esperada": "civil_comercial",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "civil-02",
+    "texto_caso": "Compré un electrodoméstico que llegó roto y la tienda no me lo quiere cambiar ni devolver el dinero.",
+    "rama_derecho_esperada": "civil_comercial",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "civil-03",
+    "texto_caso": "Mi vecino construyó una pared que invade mi terreno por unos 30 centímetros. ¿Qué puedo reclamar?",
+    "rama_derecho_esperada": "civil_comercial",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "civil-04",
+    "texto_caso": "Falleció mi padre sin dejar testamento. Somos tres hermanos, ¿cómo se reparte la herencia?",
+    "rama_derecho_esperada": "civil_comercial",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "laboral-01",
+    "texto_caso": "Mi jefe me despidió sin darme ningún motivo después de 5 años trabajando. ¿Me corresponde indemnización?",
+    "rama_derecho_esperada": "laboral",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "laboral-02",
+    "texto_caso": "Trabajo hace 2 años y nunca me pagaron el aguinaldo. ¿Es obligatorio que me lo paguen?",
+    "rama_derecho_esperada": "laboral",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "laboral-03",
+    "texto_caso": "Estoy embarazada y me dijeron que no me van a renovar el contrato por eso. ¿Es legal?",
+    "rama_derecho_esperada": "laboral",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "laboral-04",
+    "texto_caso": "Mi empleador me hace trabajar 10 horas por día sin pagarme horas extra. ¿Qué dice la ley sobre esto?",
+    "rama_derecho_esperada": "laboral",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "penal-01",
+    "texto_caso": "Entraron a mi casa mientras no estaba y se llevaron varias cosas de valor. Quiero hacer la denuncia.",
+    "rama_derecho_esperada": "penal",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "penal-02",
+    "texto_caso": "Un desconocido me amenazó por mensaje de texto diciendo que me iba a lastimar si no le pagaba dinero.",
+    "rama_derecho_esperada": "penal",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "penal-03",
+    "texto_caso": "Descubrí que un compañero de trabajo falsificó mi firma en un documento para sacar un préstamo a mi nombre.",
+    "rama_derecho_esperada": "penal",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "fuera-01",
+    "texto_caso": "Necesito ayuda para presentar mi declaración jurada de Ganancias ante AFIP.",
+    "rama_derecho_esperada": "fuera_de_alcance",
+    "tipo": "fuera_de_alcance"
+  },
+  {
+    "id": "fuera-02",
+    "texto_caso": "Quiero saber qué trámites necesito para tramitar la ciudadanía italiana de mi abuelo.",
+    "rama_derecho_esperada": "fuera_de_alcance",
+    "tipo": "fuera_de_alcance"
+  },
+  {
+    "id": "fuera-03",
+    "texto_caso": "¿Cuál es la mejor receta para hacer un asado los domingos?",
+    "rama_derecho_esperada": "fuera_de_alcance",
+    "tipo": "fuera_de_alcance"
+  },
+  {
+    "id": "civil-05",
+    "texto_caso": "Compré una obra de arte digital (NFT) y el vendedor la vendió también a otra persona al mismo tiempo. ¿Qué puedo reclamar?",
+    "rama_derecho_esperada": "civil_comercial",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "laboral-05",
+    "texto_caso": "Mi empleador me exige usar una aplicación de inteligencia artificial que monitorea cuántas veces voy al baño durante mi jornada laboral. ¿Esto es legal?",
+    "rama_derecho_esperada": "laboral",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  }
+]
