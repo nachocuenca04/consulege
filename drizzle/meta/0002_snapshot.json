@@ -1,6 +1,6 @@
 {
-  "id": "2b9482d1-3886-47c2-b93b-356afb851583",
-  "prevId": "7ed91e8b-7481-4a36-b3f9-1fa09582c056",
+  "id": "fc0d433b-611f-4bc9-8b6d-57da7b088617",
+  "prevId": "dc2c7f61-2306-4cae-8fd1-0c7fa5c4e6c8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -138,6 +138,123 @@
       },
       "indexes": {},
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.profesionales": {
+      "name": "profesionales",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dni_cuit": {
+          "name": "dni_cuit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "matricula": {
+          "name": "matricula",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "colegio": {
+          "name": "colegio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Colegio de Abogados de Mendoza'"
+        },
+        "especialidad": {
+          "name": "especialidad",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado_verificacion": {
+          "name": "estado_verificacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pendiente'"
+        },
+        "verificado_por": {
+          "name": "verificado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verificado_en": {
+          "name": "verificado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revalida_en": {
+          "name": "revalida_en",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "profesionales_user_id_profiles_id_fk": {
+          "name": "profesionales_user_id_profiles_id_fk",
+          "tableFrom": "profesionales",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "profesionales_verificado_por_profiles_id_fk": {
+          "name": "profesionales_verificado_por_profiles_id_fk",
+          "tableFrom": "profesionales",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "verificado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

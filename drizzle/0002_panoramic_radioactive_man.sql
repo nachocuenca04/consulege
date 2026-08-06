@@ -1,1 +1,0 @@
-DROP INDEX "legal_corpus_chunks_embedding_idx";

@@ -1,5 +1,5 @@
 {
-  "id": "7ed91e8b-7481-4a36-b3f9-1fa09582c056",
+  "id": "dc2c7f61-2306-4cae-8fd1-0c7fa5c4e6c8",
   "prevId": "1158e546-5e6f-415d-950a-a1a44cf3e8f4",
   "version": "7",
   "dialect": "postgresql",
@@ -81,8 +81,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.legal_corpus_chunks": {
-      "name": "legal_corpus_chunks",
+    "public.profesionales": {
+      "name": "profesionales",
       "schema": "",
       "columns": {
         "id": {
@@ -92,69 +92,106 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "codigo": {
-          "name": "codigo",
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dni_cuit": {
+          "name": "dni_cuit",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "articulo": {
-          "name": "articulo",
+        "matricula": {
+          "name": "matricula",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "rama_derecho": {
-          "name": "rama_derecho",
+        "colegio": {
+          "name": "colegio",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Colegio de Abogados de Mendoza'"
+        },
+        "especialidad": {
+          "name": "especialidad",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": true
         },
-        "texto": {
-          "name": "texto",
+        "estado_verificacion": {
+          "name": "estado_verificacion",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'pendiente'"
         },
-        "fuente_url": {
-          "name": "fuente_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "embedding": {
-          "name": "embedding",
-          "type": "vector(1536)",
+        "verificado_por": {
+          "name": "verificado_por",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "ingested_at": {
-          "name": "ingested_at",
+        "verificado_en": {
+          "name": "verificado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revalida_en": {
+          "name": "revalida_en",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         }
       },
-      "indexes": {
-        "legal_corpus_chunks_embedding_idx": {
-          "name": "legal_corpus_chunks_embedding_idx",
-          "columns": [
-            {
-              "expression": "embedding",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "vector_cosine_ops"
-            }
+      "indexes": {},
+      "foreignKeys": {
+        "profesionales_user_id_profiles_id_fk": {
+          "name": "profesionales_user_id_profiles_id_fk",
+          "tableFrom": "profesionales",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "user_id"
           ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "ivfflat",
-          "with": {}
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "profesionales_verificado_por_profiles_id_fk": {
+          "name": "profesionales_verificado_por_profiles_id_fk",
+          "tableFrom": "profesionales",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "verificado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

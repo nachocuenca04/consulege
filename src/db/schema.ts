@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb, vector } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, date, vector } from "drizzle-orm/pg-core";
 
 /** Matches OpenAI's text-embedding-3-small output dimension. */
 export const EMBEDDING_DIMENSIONS = 1536;
@@ -60,6 +60,39 @@ export const rateLimitEvents = pgTable("rate_limit_events", {
     .defaultNow(),
 });
 
+export const ESTADOS_VERIFICACION = ["pendiente", "verificado", "rechazado"] as const;
+export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
+
+/**
+ * dni_cuit and matricula are stored as AES-256-GCM ciphertext (base64),
+ * encrypted/decrypted in the application layer (lib/crypto/pii.ts) — not
+ * plaintext, even though the database itself is encrypted at rest. See
+ * issue #5.
+ */
+export const profesionales = pgTable("profesionales", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id),
+  dniCuit: text("dni_cuit").notNull(),
+  matricula: text("matricula").notNull(),
+  colegio: text("colegio").notNull().default("Colegio de Abogados de Mendoza"),
+  especialidad: text("especialidad").array().notNull(),
+  estadoVerificacion: text("estado_verificacion", { enum: ESTADOS_VERIFICACION })
+    .notNull()
+    .default("pendiente"),
+  verificadoPor: uuid("verificado_por").references(() => profiles.id),
+  verificadoEn: timestamp("verificado_en", { withTimezone: true }),
+  // Tracked only in v1 — no automated reminder/enforcement (epic #1 scope).
+  revalidaEn: date("revalida_en"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 /**
  * Chunked, embedded legal corpus (issue #3) — grounds the AI consultation's
  * citations (issue #4) so it can only cite articles that were actually
@@ -94,5 +127,7 @@ export const legalCorpusChunks = pgTable("legal_corpus_chunks", {
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
+export type Profesional = typeof profesionales.$inferSelect;
+export type NewProfesional = typeof profesionales.$inferInsert;
 export type LegalCorpusChunk = typeof legalCorpusChunks.$inferSelect;
 export type NewLegalCorpusChunk = typeof legalCorpusChunks.$inferInsert;
