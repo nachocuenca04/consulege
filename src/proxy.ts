@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * inside route handlers, not here, since RBAC needs a DB read (profiles.role)
  * and we want that on the Node runtime, not Edge.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

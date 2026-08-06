@@ -1,0 +1,312 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+type Step = "disclaimer" | "consent" | "form" | "streaming" | "result";
+
+type ArticuloCitado = { codigo: string; articulo: string; texto: string };
+
+type RespuestaIa = {
+  encuadre_legal: string;
+  articulos_citados: ArticuloCitado[];
+  texto_respuesta: string;
+  nota_alcance: string;
+};
+
+type ResultState =
+  | { estado: "completada"; respuesta: RespuestaIa }
+  | { estado: "sin_fundamento" | "fuera_de_alcance" | "error"; mensaje: string };
+
+// ⚠ LEGAL REVIEW required before public launch (issue #4) — draft copy, not final.
+const DISCLAIMER_TEXT =
+  "Este asistente utiliza inteligencia artificial para brindarte información legal general " +
+  "basada en los códigos y leyes vigentes en Argentina. No constituye asesoramiento legal " +
+  "personalizado ni reemplaza la consulta con un profesional matriculado. La información " +
+  "brindada no incluye análisis de jurisprudencia ni de doctrina, y no debe utilizarse como " +
+  "única base para tomar decisiones legales importantes.";
+
+// ⚠ LEGAL REVIEW required before public launch (issue #4) — draft copy, from issue text.
+const CONSENT_TEXT =
+  "Tu consulta se procesa mediante un servicio de inteligencia artificial (Anthropic) con sede " +
+  "fuera de la Argentina, lo que implica una transferencia internacional de tus datos personales " +
+  "conforme la Ley 25.326. Al continuar, das tu consentimiento para esta transferencia.";
+
+function parseSseFrame(frame: string): { event: string; data: unknown } | null {
+  const eventMatch = frame.match(/^event: (.+)$/m);
+  const dataMatch = frame.match(/^data: (.+)$/m);
+  if (!eventMatch || !dataMatch) return null;
+  return { event: eventMatch[1], data: JSON.parse(dataMatch[1]) };
+}
+
+export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
+  const [step, setStep] = useState<Step>("disclaimer");
+  const [texto, setTexto] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const [streamedText, setStreamedText] = useState("");
+  const [regenerating, setRegenerating] = useState(false);
+  const [result, setResult] = useState<ResultState | null>(null);
+
+  function handleAcceptDisclaimer() {
+    setStep(hasConsent ? "form" : "consent");
+  }
+
+  async function handleAcceptConsent() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/perfil/consentimiento", { method: "POST" });
+      if (!res.ok) throw new Error();
+      setStep("form");
+    } catch {
+      setError("No pudimos registrar tu consentimiento. Intentá nuevamente.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function transcribe(audio: Blob, filename: string) {
+    setTranscribing(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append("audio", audio, filename);
+      const res = await fetch("/api/transcribir", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Error al transcribir el audio.");
+      setTexto((prev) => (prev.trim() ? `${prev.trim()} ${data.texto}` : data.texto));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al transcribir el audio.");
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
+  async function startRecording() {
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        void transcribe(blob, "consulta.webm");
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setError("No pudimos acceder al micrófono. Verificá los permisos del navegador.");
+    }
+  }
+
+  function stopRecording() {
+    mediaRecorderRef.current?.stop();
+    setRecording(false);
+  }
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    await transcribe(file, file.name);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setStreamedText("");
+    setRegenerating(false);
+    setResult(null);
+    setStep("streaming");
+
+    try {
+      const res = await fetch("/api/consultas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data.error === "CONSENT_REQUIRED") {
+          setStep("consent");
+          return;
+        }
+        throw new Error(typeof data.error === "string" ? data.error : "Error al enviar tu consulta.");
+      }
+      if (!res.body) throw new Error("Respuesta sin contenido.");
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      // Native EventSource only supports GET with no body, so this consulta
+      // stream (POST, with a body) is parsed manually frame-by-frame.
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() ?? "";
+
+        for (const frame of frames) {
+          const parsed = parseSseFrame(frame);
+          if (!parsed) continue;
+          const { event, data } = parsed as { event: string; data: Record<string, unknown> };
+
+          if (event === "token") {
+            setStreamedText((prev) => prev + (data.text as string));
+          } else if (event === "regenerando") {
+            setRegenerating(true);
+            setStreamedText("");
+          } else if (event === "done") {
+            if (data.estado === "completada") {
+              setResult({ estado: "completada", respuesta: data.respuesta as RespuestaIa });
+            } else {
+              setResult({
+                estado: data.estado as "sin_fundamento" | "fuera_de_alcance",
+                mensaje: data.mensaje as string,
+              });
+            }
+            setStep("result");
+          } else if (event === "error") {
+            setResult({ estado: "error", mensaje: data.message as string });
+            setStep("result");
+          }
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al enviar tu consulta.");
+      setStep("form");
+    }
+  }
+
+  function handleNewConsultation() {
+    setTexto("");
+    setStreamedText("");
+    setResult(null);
+    setError(null);
+    setStep("form");
+  }
+
+  if (step === "disclaimer") {
+    return (
+      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
+        <h1>Antes de empezar</h1>
+        <p style={{ whiteSpace: "pre-wrap" }}>{DISCLAIMER_TEXT}</p>
+        <button onClick={handleAcceptDisclaimer}>Entiendo y acepto</button>
+      </main>
+    );
+  }
+
+  if (step === "consent") {
+    return (
+      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
+        <h1>Transferencia internacional de datos</h1>
+        <p style={{ whiteSpace: "pre-wrap" }}>{CONSENT_TEXT}</p>
+        {error && <p style={{ color: "crimson" }}>{error}</p>}
+        <button onClick={handleAcceptConsent} disabled={loading}>
+          {loading ? "Guardando..." : "Acepto"}
+        </button>
+      </main>
+    );
+  }
+
+  if (step === "form") {
+    return (
+      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
+        <h1>Contanos tu consulta</h1>
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <label>
+            Descripción del caso
+            <textarea
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              rows={8}
+              required
+              style={{ width: "100%", display: "block" }}
+            />
+          </label>
+
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            {!recording ? (
+              <button type="button" onClick={startRecording} disabled={transcribing}>
+                Grabar audio
+              </button>
+            ) : (
+              <button type="button" onClick={stopRecording}>
+                Detener grabación
+              </button>
+            )}
+            <label style={{ cursor: "pointer" }}>
+              O subir un archivo de audio
+              <input
+                type="file"
+                accept="audio/*"
+                onChange={handleFileUpload}
+                disabled={transcribing || recording}
+                style={{ display: "block" }}
+              />
+            </label>
+          </div>
+          {transcribing && <p>Transcribiendo audio...</p>}
+          <p style={{ fontSize: "0.85em", color: "#555" }}>
+            Si usaste audio, revisá y corregí la transcripción en el campo de arriba antes de enviar.
+          </p>
+
+          {error && <p style={{ color: "crimson" }}>{error}</p>}
+          <button type="submit" disabled={!texto.trim() || transcribing}>
+            Enviar consulta
+          </button>
+        </form>
+      </main>
+    );
+  }
+
+  if (step === "streaming") {
+    return (
+      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
+        <h1>Analizando tu consulta...</h1>
+        {regenerating && <p>Ajustando la respuesta para asegurar el fundamento legal...</p>}
+        <p style={{ whiteSpace: "pre-wrap" }}>{streamedText}</p>
+      </main>
+    );
+  }
+
+  return (
+    <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
+      <h1>Resultado</h1>
+      {result && result.estado === "completada" && (
+        <>
+          <p>
+            <strong>Encuadre legal:</strong> {result.respuesta.encuadre_legal}
+          </p>
+          <p style={{ whiteSpace: "pre-wrap" }}>{result.respuesta.texto_respuesta}</p>
+          <h2>Artículos citados</h2>
+          <ul>
+            {result.respuesta.articulos_citados.map((articulo) => (
+              <li key={`${articulo.codigo}-${articulo.articulo}`}>
+                {articulo.codigo}, Art. {articulo.articulo}
+              </li>
+            ))}
+          </ul>
+          <p style={{ fontSize: "0.85em", color: "#555" }}>{result.respuesta.nota_alcance}</p>
+        </>
+      )}
+      {result && result.estado !== "completada" && <p>{result.mensaje}</p>}
+      <button onClick={handleNewConsultation}>Hacer otra consulta</button>
+    </main>
+  );
+}

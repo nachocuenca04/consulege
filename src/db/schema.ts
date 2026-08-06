@@ -124,6 +124,45 @@ export const legalCorpusChunks = pgTable("legal_corpus_chunks", {
 // matters here — exact, not approximate. Revisit only if the corpus grows
 // by orders of magnitude.
 
+export const CONSULTA_ESTADOS = [
+  "procesando",
+  "completada",
+  "sin_fundamento",
+  "fuera_de_alcance",
+  "error",
+] as const;
+export type ConsultaEstado = (typeof CONSULTA_ESTADOS)[number];
+
+// Branch classification for a consulta is broader than RAMAS_DERECHO (which
+// stays 3-value, used by retrieval's branch filter): a case can also land on
+// "fuera_de_alcance" when it's outside the 3 supported branches entirely.
+export type ConsultaRama = RamaDerecho | "fuera_de_alcance";
+
+/**
+ * A single AI consultation (issue #4). `respuestaIa` holds the structured
+ * response shape once `estado` reaches a terminal completed state:
+ * `{ encuadre_legal, articulos_citados: [{codigo, articulo, texto}],
+ * texto_respuesta, nota_alcance }`. Null for `fuera_de_alcance` and
+ * `sin_fundamento` — those outcomes render fixed Spanish copy keyed off
+ * `estado` alone, not a parsed JSON shape.
+ *
+ * No `audio_url` column: raw audio is never persisted — only the
+ * user-confirmed (possibly edited) transcription text is stored.
+ */
+export const consultas = pgTable("consultas", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clienteId: uuid("cliente_id")
+    .notNull()
+    .references(() => profiles.id),
+  ramaDerecho: text("rama_derecho", { enum: [...RAMAS_DERECHO, "fuera_de_alcance"] }).notNull(),
+  textoCaso: text("texto_caso").notNull(),
+  respuestaIa: jsonb("respuesta_ia"),
+  estado: text("estado", { enum: CONSULTA_ESTADOS }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
@@ -131,3 +170,5 @@ export type Profesional = typeof profesionales.$inferSelect;
 export type NewProfesional = typeof profesionales.$inferInsert;
 export type LegalCorpusChunk = typeof legalCorpusChunks.$inferSelect;
 export type NewLegalCorpusChunk = typeof legalCorpusChunks.$inferInsert;
+export type Consulta = typeof consultas.$inferSelect;
+export type NewConsulta = typeof consultas.$inferInsert;

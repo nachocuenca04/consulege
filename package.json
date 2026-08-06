@@ -7,13 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run",
+    "test:watch": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs",
+    "test:golden-set": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run --config vitest.golden-set.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:ingest-corpus": "tsx --env-file=.env.local scripts/ingest/run-legal-corpus.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.8",
     "drizzle-orm": "^0.45.2",

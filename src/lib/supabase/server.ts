@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
  * Server-side Supabase client for Server Components, Route Handlers, and
  * Server Actions. Cookie writes are wrapped in try/catch: Server Components
  * can't set cookies (Next.js throws), which is fine as long as the session
- * middleware (middleware.ts) refreshes the session on every request.
+ * proxy (proxy.ts) refreshes the session on every request.
  */
 export async function createServerSupabaseClient() {
   const cookieStore = await cookies();
@@ -24,7 +24,7 @@ export async function createServerSupabaseClient() {
               cookieStore.set(name, value, options),
             );
           } catch {
-            // Called from a Server Component render — no-op, middleware.ts covers refresh.
+            // Called from a Server Component render — no-op, proxy.ts covers refresh.
           }
         },
       },
