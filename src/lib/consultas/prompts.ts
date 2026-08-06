@@ -48,13 +48,13 @@ export const RETRY_CORRECTION_MESSAGE =
   "Fundamentá cada afirmación legal en un artículo específico del contexto, citando su número y código de origen.";
 
 /**
- * System prompt for the small, non-streamed, forced-tool-use call that
- * extracts structured citations from the generated prose. The tool's
- * `articulo` field is enum-constrained by the caller (generate-response.ts)
- * to the actual retrieved (codigo, articulo) set, so this call cannot
- * structurally name an ungrounded citation — citation-validator.ts is the
- * final cross-check, not the only one.
+ * System prompt for the small, non-streamed Structured Outputs call that
+ * extracts structured citations from the generated prose. The response
+ * schema's `articulo` field is enum-constrained by the caller
+ * (generate-response.ts) to the actual retrieved (codigo, articulo) set, so
+ * this call cannot structurally name an ungrounded citation —
+ * citation-validator.ts is the final cross-check, not the only one.
  */
 export function buildCitationExtractionSystemPrompt(): string {
-  return "Analizá la respuesta legal generada y extraé: (1) un resumen breve del encuadre legal del caso (encuadre_legal), y (2) la lista de artículos efectivamente citados o utilizados como fundamento en la respuesta, eligiendo únicamente entre las opciones permitidas por la herramienta.";
+  return "Analizá la respuesta legal generada y extraé: (1) un resumen breve del encuadre legal del caso (encuadre_legal), y (2) la lista de artículos efectivamente citados o utilizados como fundamento en la respuesta, eligiendo únicamente entre las opciones permitidas por el esquema.";
 }

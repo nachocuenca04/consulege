@@ -5,7 +5,7 @@ import { requireRole, guardResponse } from "@/lib/rbac";
 
 /**
  * Captures the user's international-transfer consent (issue #4, AC #2) —
- * sending `texto_caso` to the Anthropic API is an international transfer of
+ * sending `texto_caso` to the OpenAI API is an international transfer of
  * personal data under Ley 25.326. Idempotent: only sets the timestamp if
  * still unset, so a repeat call never overwrites the original consent time.
  */

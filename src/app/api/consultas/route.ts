@@ -149,8 +149,8 @@ export async function POST(request: Request) {
     }
 
     // Rate limit checked — and, once allowed, recorded — before any
-    // Claude/Whisper call. One submission = one quota unit regardless of
-    // how many internal Claude calls generation ends up taking.
+    // OpenAI chat-completion/Whisper call. One submission = one quota unit
+    // regardless of how many internal calls generation ends up taking.
     const rateLimitKey = `consulta:${actor.userId}`;
     const max = Number(process.env.RATE_LIMIT_CONSULTAS_PER_DAY ?? 5);
     const { allowed } = await checkRateLimit(rateLimitKey, { max, windowMs: RATE_LIMIT_WINDOW_MS });

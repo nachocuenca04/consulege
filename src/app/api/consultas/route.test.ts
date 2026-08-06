@@ -88,7 +88,7 @@ describe("POST /api/consultas — rate limit gate", () => {
     mockUpdateWhere.mockResolvedValue(undefined);
   });
 
-  it("returns 429 and never calls Claude when the daily limit is reached", async () => {
+  it("returns 429 and never calls the classifier when the daily limit is reached", async () => {
     mockCheckRateLimit.mockResolvedValue({ allowed: false, remaining: 0 });
 
     const response = await POST(jsonRequest({ texto: "Mi vecino no me paga el alquiler." }));

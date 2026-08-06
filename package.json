@@ -15,7 +15,6 @@
     "db:ingest-corpus": "tsx --env-file=.env.local scripts/ingest/run-legal-corpus.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.115.0",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.8",
     "drizzle-orm": "^0.45.2",

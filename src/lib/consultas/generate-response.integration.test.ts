@@ -3,7 +3,8 @@ import { generateResponse } from "./generate-response";
 import { classifyBranch } from "./branch-classifier";
 
 /**
- * Live pipeline integration tests — real Anthropic + OpenAI + Postgres.
+ * Live pipeline integration tests — real OpenAI (chat completions + Whisper
+ * + embeddings, all one provider) + Postgres.
  *
  * Note on scope: `requireRole()` depends on `next/headers`'s `cookies()`,
  * which only resolves inside a real Next.js request context — it throws
@@ -15,8 +16,7 @@ import { classifyBranch } from "./branch-classifier";
  * Full HTTP-level verification (status codes, SSE framing, cookie auth)
  * happens via manual browser verification against the real routes.
  */
-const hasCreds =
-  !!process.env.DATABASE_URL && !!process.env.OPENAI_API_KEY && !!process.env.ANTHROPIC_API_KEY;
+const hasCreds = !!process.env.DATABASE_URL && !!process.env.OPENAI_API_KEY;
 
 describe.skipIf(!hasCreds)("generateResponse — live pipeline", () => {
   it(

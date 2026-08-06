@@ -25,9 +25,10 @@ const DISCLAIMER_TEXT =
   "brindada no incluye análisis de jurisprudencia ni de doctrina, y no debe utilizarse como " +
   "única base para tomar decisiones legales importantes.";
 
-// ⚠ LEGAL REVIEW required before public launch (issue #4) — draft copy, from issue text.
+// ⚠ LEGAL REVIEW required before public launch (issue #4) — draft copy, adapted from issue text
+// after the provider switch from Anthropic to OpenAI.
 const CONSENT_TEXT =
-  "Tu consulta se procesa mediante un servicio de inteligencia artificial (Anthropic) con sede " +
+  "Tu consulta se procesa mediante un servicio de inteligencia artificial (OpenAI) con sede " +
   "fuera de la Argentina, lo que implica una transferencia internacional de tus datos personales " +
   "conforme la Ley 25.326. Al continuar, das tu consentimiento para esta transferencia.";
 

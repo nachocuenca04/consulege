@@ -1,5 +1,6 @@
-import type Anthropic from "@anthropic-ai/sdk";
-import { getAnthropicClient, GENERATION_MODEL, CLASSIFIER_MODEL } from "@/lib/anthropic/client";
+import type OpenAI from "openai";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import { getOpenAIChatClient, GENERATION_MODEL, CLASSIFIER_MODEL } from "@/lib/openai/chat-client";
 import { retrieveRelevantArticles, type RetrievedChunk } from "@/lib/legal-corpus/retrieval";
 import type { RamaDerecho } from "@/db/schema";
 import {
@@ -16,7 +17,7 @@ import { validateCitations, type ArticuloCitado, type DeclaredCitation } from ".
 // (src/lib/consultas/golden-set/).
 const MIN_SIMILARITY_THRESHOLD = Number(process.env.MIN_SIMILARITY_THRESHOLD ?? 0.3);
 
-const EXTRACT_TOOL_NAME = "extraer_citas";
+const EXTRACT_SCHEMA_NAME = "extraer_citas";
 
 export type GenerateResponseEvent = { type: "token"; text: string } | { type: "retry" };
 
@@ -32,23 +33,30 @@ export type GenerateResponseResult =
   | { estado: "sin_fundamento"; respuestaIa: null };
 
 async function streamProse(
-  client: Anthropic,
+  client: OpenAI,
   system: string,
-  messages: Anthropic.MessageParam[],
+  messages: ChatCompletionMessageParam[],
   onEvent: (event: GenerateResponseEvent) => void,
 ): Promise<string> {
-  const stream = client.messages.stream({
+  const stream = await client.chat.completions.create({
     model: GENERATION_MODEL,
-    max_tokens: 2048,
-    system,
-    messages,
+    messages: [{ role: "system", content: system }, ...messages],
+    stream: true,
   });
-  stream.on("text", (delta) => onEvent({ type: "token", text: delta }));
-  return await stream.finalText();
+
+  let text = "";
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta?.content;
+    if (delta) {
+      text += delta;
+      onEvent({ type: "token", text: delta });
+    }
+  }
+  return text;
 }
 
 async function extractCitations(
-  client: Anthropic,
+  client: OpenAI,
   proseText: string,
   retrieved: RetrievedChunk[],
 ): Promise<{ encuadreLegal: string; groundedCitations: ArticuloCitado[] }> {
@@ -58,49 +66,48 @@ async function extractCitations(
   // retrieved set.
   const articuloValues = [...new Set(retrieved.map((chunk) => chunk.articulo))];
 
-  const tool: Anthropic.Tool = {
-    name: EXTRACT_TOOL_NAME,
-    description:
-      "Extrae el encuadre legal y los artículos efectivamente citados de una respuesta legal ya generada.",
-    input_schema: {
-      type: "object",
-      properties: {
-        encuadre_legal: {
-          type: "string",
-          description: "Resumen breve (1-2 oraciones) del encuadre legal del caso.",
-        },
-        articulos_citados: {
-          type: "array",
-          items: { type: "string", enum: articuloValues },
-          description:
-            "Números de artículo, de los recuperados, efectivamente citados o usados como fundamento en la respuesta. Lista vacía si la respuesta no fundamenta ninguna afirmación en el contexto provisto.",
-        },
-      },
-      required: ["encuadre_legal", "articulos_citados"],
-    },
-  };
-
   // A mechanical extraction task over already-generated text — doesn't need
   // GENERATION_MODEL's reasoning depth, so it uses the cheaper classifier tier.
-  const message = await client.messages.create({
+  const completion = await client.chat.completions.create({
     model: CLASSIFIER_MODEL,
-    max_tokens: 1024,
-    system: buildCitationExtractionSystemPrompt(),
-    tools: [tool],
-    tool_choice: { type: "tool", name: EXTRACT_TOOL_NAME },
-    messages: [{ role: "user", content: proseText }],
+    messages: [
+      { role: "system", content: buildCitationExtractionSystemPrompt() },
+      { role: "user", content: proseText },
+    ],
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: EXTRACT_SCHEMA_NAME,
+        strict: true,
+        schema: {
+          type: "object",
+          properties: {
+            encuadre_legal: {
+              type: "string",
+              description: "Resumen breve (1-2 oraciones) del encuadre legal del caso.",
+            },
+            articulos_citados: {
+              type: "array",
+              items: { type: "string", enum: articuloValues },
+              description:
+                "Números de artículo, de los recuperados, efectivamente citados o usados como fundamento en la respuesta. Lista vacía si la respuesta no fundamenta ninguna afirmación en el contexto provisto.",
+            },
+          },
+          required: ["encuadre_legal", "articulos_citados"],
+          additionalProperties: false,
+        },
+      },
+    },
   });
 
-  const toolUse = message.content.find(
-    (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
-  );
-  if (!toolUse || toolUse.name !== EXTRACT_TOOL_NAME) {
+  const content = completion.choices[0]?.message.content;
+  if (!content) {
     throw new Error("La extracción de citas no devolvió un resultado válido.");
   }
 
-  const input = toolUse.input as { encuadre_legal?: unknown; articulos_citados?: unknown };
-  const encuadreLegal = typeof input.encuadre_legal === "string" ? input.encuadre_legal : "";
-  const declaredArticulos = Array.isArray(input.articulos_citados) ? input.articulos_citados : [];
+  const parsed = JSON.parse(content) as { encuadre_legal?: unknown; articulos_citados?: unknown };
+  const encuadreLegal = typeof parsed.encuadre_legal === "string" ? parsed.encuadre_legal : "";
+  const declaredArticulos = Array.isArray(parsed.articulos_citados) ? parsed.articulos_citados : [];
 
   const declared: DeclaredCitation[] = declaredArticulos
     .filter((value): value is string => typeof value === "string")
@@ -132,9 +139,9 @@ export async function generateResponse(
     return { estado: "sin_fundamento", respuestaIa: null };
   }
 
-  const client = getAnthropicClient();
+  const client = getOpenAIChatClient();
   const system = buildGenerationSystemPrompt(retrieved);
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: textoCaso }];
+  const messages: ChatCompletionMessageParam[] = [{ role: "user", content: textoCaso }];
 
   let proseText = await streamProse(client, system, messages, onEvent);
   let { encuadreLegal, groundedCitations } = await extractCitations(client, proseText, retrieved);

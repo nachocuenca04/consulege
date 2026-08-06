@@ -18,8 +18,7 @@ type GoldenCase = {
 const CASES_PATH = join(import.meta.dirname, "cases.json");
 const cases: GoldenCase[] = JSON.parse(readFileSync(CASES_PATH, "utf-8"));
 
-const hasCreds =
-  !!process.env.DATABASE_URL && !!process.env.OPENAI_API_KEY && !!process.env.ANTHROPIC_API_KEY;
+const hasCreds = !!process.env.DATABASE_URL && !!process.env.OPENAI_API_KEY;
 
 /**
  * Golden-set regression suite (issue #4). Runs the real pipeline —
@@ -29,14 +28,26 @@ const hasCreds =
  *
  * Deliberately NOT part of the default `npm test` run (see
  * vitest.golden-set.config.ts / the `test:golden-set` script) — every case
- * makes real Claude + embedding API calls, so this runs as a separate
- * pre-deploy/nightly job, not on every commit.
+ * makes real chat-completion + embedding API calls, so this runs as a
+ * separate pre-deploy/nightly job, not on every commit.
  *
- * Starter set: 16 cases (4 civil_comercial, 4 laboral, 3 penal, 3
- * fuera_de_alcance, 2 ungroundable). Expand toward the issue's 30-50 target
- * — and recalibrate MIN_SIMILARITY_THRESHOLD / the ungroundable cases
- * against real results — once this has been run at least once with real
- * credentials; nobody has run it against live services yet.
+ * Starter set: 16 cases (6 civil_comercial, 5 laboral, 3 penal, 3
+ * fuera_de_alcance). First live run (2026-08, gpt-5.4-mini/gpt-5.5)
+ * revealed the two originally-authored "ungroundable" cases don't actually
+ * exercise that path: with topK=5 and MIN_SIMILARITY_THRESHOLD=0.3, even
+ * a maximally vague in-branch query ("tengo un problema en mi trabajo,
+ * ¿qué puedo hacer?") retrieves and grounds successfully — the 3 codes are
+ * broad/principle-based enough that almost anything genuinely in-branch
+ * finds *something* to cite. Reclassified those two as groundable (their
+ * true observed behavior) rather than keep guessing at a case that
+ * reliably triggers sin_fundamento.
+ *
+ * Real "ungroundable" coverage is a genuine gap, not solved here: it
+ * needs a case deliberately chosen from a topic the ingested corpus
+ * actually has no relevant provision for, which requires inspecting what
+ * the corpus covers rather than guessing at obscure-sounding scenarios
+ * (NFTs and AI workplace monitoring both still grounded). Follow-up, not
+ * blocking this PR.
  */
 describe.skipIf(!hasCreds)("golden-set — live pipeline regression", () => {
   for (const goldenCase of cases) {

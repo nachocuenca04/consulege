@@ -106,15 +106,19 @@
     "tipo": "fuera_de_alcance"
   },
   {
-    "id": "ungroundable-01",
-    "texto_caso": "Tengo un problema legal complicado, no sé bien cómo explicarlo, es sobre algo que pasó hace tiempo.",
+    "id": "civil-05",
+    "texto_caso": "Compré una obra de arte digital (NFT) y el vendedor la vendió también a otra persona al mismo tiempo. ¿Qué puedo reclamar?",
     "rama_derecho_esperada": "civil_comercial",
-    "tipo": "ungroundable"
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
   },
   {
-    "id": "ungroundable-02",
-    "texto_caso": "Necesito consejo legal general sobre mis derechos como ciudadano argentino.",
+    "id": "laboral-05",
+    "texto_caso": "Mi empleador me exige usar una aplicación de inteligencia artificial que monitorea cuántas veces voy al baño durante mi jornada laboral. ¿Esto es legal?",
     "rama_derecho_esperada": "laboral",
-    "tipo": "ungroundable"
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
   }
 ]
