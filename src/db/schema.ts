@@ -1,4 +1,10 @@
-import { pgTable, uuid, text, timestamp, jsonb, date } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, date, vector } from "drizzle-orm/pg-core";
+
+/** Matches OpenAI's text-embedding-3-small output dimension. */
+export const EMBEDDING_DIMENSIONS = 1536;
+
+export const RAMAS_DERECHO = ["civil_comercial", "laboral", "penal"] as const;
+export type RamaDerecho = (typeof RAMAS_DERECHO)[number];
 
 /**
  * `profiles.id` is a FK to Supabase's `auth.users(id)` (added via raw SQL in
@@ -54,12 +60,6 @@ export const rateLimitEvents = pgTable("rate_limit_events", {
     .defaultNow(),
 });
 
-// Shared with issue #3/#4's rama_derecho — defined here too since this
-// branch was cut from Foundation before that schema landed. Expect a small
-// merge conflict resolving to one definition when both branches merge.
-export const RAMAS_DERECHO = ["civil_comercial", "laboral", "penal"] as const;
-export type RamaDerecho = (typeof RAMAS_DERECHO)[number];
-
 export const ESTADOS_VERIFICACION = ["pendiente", "verificado", "rechazado"] as const;
 export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
 
@@ -93,8 +93,41 @@ export const profesionales = pgTable("profesionales", {
     .defaultNow(),
 });
 
+/**
+ * Chunked, embedded legal corpus (issue #3) — grounds the AI consultation's
+ * citations (issue #4) so it can only cite articles that were actually
+ * retrieved, never hallucinated. v1 scope: codes/statutes only, 3 branches
+ * (civil_comercial, laboral, penal) — see epic #1 for why jurisprudencia is
+ * out of scope.
+ */
+export const legalCorpusChunks = pgTable("legal_corpus_chunks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  codigo: text("codigo").notNull(),
+  articulo: text("articulo").notNull(),
+  ramaDerecho: text("rama_derecho", { enum: RAMAS_DERECHO }).notNull(),
+  texto: text("texto").notNull(),
+  // Source URL for traceability — every citation should be able to point
+  // back to exactly where it came from.
+  fuenteUrl: text("fuente_url").notNull(),
+  embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
+  ingestedAt: timestamp("ingested_at", { withTimezone: true }).notNull().defaultNow(),
+});
+// No approximate-nearest-neighbor index (ivfflat/hnsw) on `embedding` —
+// deliberately. Tried ivfflat first; it silently returned far fewer rows
+// than requested (5 instead of the requested 20) when combined with a
+// rama_derecho filter, because ivfflat only scans a small number of index
+// clusters by default (probes=1) and filters *after*, so genuinely
+// matching rows outside the probed clusters are dropped rather than
+// returned. Caught via a live retrieval test that requested top-20 and got
+// 5. At this corpus's scale (~3,300 rows total, not millions), a plain
+// sequential scan is both fast enough and — the part that actually
+// matters here — exact, not approximate. Revisit only if the corpus grows
+// by orders of magnitude.
+
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
 export type Profesional = typeof profesionales.$inferSelect;
 export type NewProfesional = typeof profesionales.$inferInsert;
+export type LegalCorpusChunk = typeof legalCorpusChunks.$inferSelect;
+export type NewLegalCorpusChunk = typeof legalCorpusChunks.$inferInsert;
