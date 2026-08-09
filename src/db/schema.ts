@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb, date, vector } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, date, vector, boolean, unique } from "drizzle-orm/pg-core";
 
 /** Matches OpenAI's text-embedding-3-small output dimension. */
 export const EMBEDDING_DIMENSIONS = 1536;
@@ -163,6 +163,38 @@ export const consultas = pgTable("consultas", {
     .defaultNow(),
 });
 
+/**
+ * Client-to-professional referral (issue #6). Creating a row is itself
+ * implicit consent to share `resumenAnonimizado` (PII-scrubbed, generated
+ * once at creation time via lib/consultas/pii-scrubber.ts) with the
+ * professional — a separate, later action flips `consentimientoOtorgado`
+ * to grant full contact-info reveal. Declining is simply never flipping
+ * it; the professional then only ever sees the anonymized summary,
+ * permanently, not a dead end with zero data.
+ */
+export const consentimientos = pgTable(
+  "consentimientos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    consultaId: uuid("consulta_id")
+      .notNull()
+      .references(() => consultas.id),
+    profesionalId: uuid("profesional_id")
+      .notNull()
+      .references(() => profesionales.id),
+    resumenAnonimizado: text("resumen_anonimizado").notNull(),
+    consentimientoOtorgado: boolean("consentimiento_otorgado").notNull().default(false),
+    consentimientoEn: timestamp("consentimiento_en", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    // A client can only refer a given consulta to a given professional once.
+    unique("consentimientos_consulta_profesional_unique").on(table.consultaId, table.profesionalId),
+  ],
+);
+
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
@@ -172,3 +204,5 @@ export type LegalCorpusChunk = typeof legalCorpusChunks.$inferSelect;
 export type NewLegalCorpusChunk = typeof legalCorpusChunks.$inferInsert;
 export type Consulta = typeof consultas.$inferSelect;
 export type NewConsulta = typeof consultas.$inferInsert;
+export type Consentimiento = typeof consentimientos.$inferSelect;
+export type NewConsentimiento = typeof consentimientos.$inferInsert;
