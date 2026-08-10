@@ -7,7 +7,6 @@ import { logAccess } from "@/lib/audit";
 import { crearConsultaSchema } from "@/lib/validation/consultas";
 import { classifyBranch } from "@/lib/consultas/branch-classifier";
 import { generateResponse } from "@/lib/consultas/generate-response";
-import { suggestDirectory } from "@/lib/consultas/directory-suggestion";
 
 const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -95,10 +94,14 @@ function buildConsultationStream(actor: AuthedActor, texto: string, ramaClasific
         });
 
         if (result.estado === "sin_fundamento") {
-          await suggestDirectory(consultaId, ramaClasificada);
-          send("done", { estado: "sin_fundamento", mensaje: SIN_FUNDAMENTO_MESSAGE, respuesta: null });
+          send("done", {
+            estado: "sin_fundamento",
+            mensaje: SIN_FUNDAMENTO_MESSAGE,
+            respuesta: null,
+            consultaId,
+          });
         } else {
-          send("done", { estado: "completada", respuesta: result.respuestaIa });
+          send("done", { estado: "completada", respuesta: result.respuestaIa, consultaId });
         }
       } catch (err) {
         console.error("consulta generation failed", err);

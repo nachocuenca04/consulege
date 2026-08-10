@@ -1,16 +1,37 @@
-import type { RamaDerecho } from "@/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { profesionales, type RamaDerecho } from "@/db/schema";
+
+export type SuggestedProfesional = {
+  id: string;
+  colegio: string;
+  especialidad: string[];
+};
 
 /**
- * Directory-suggestion seam for issue #6 (verified-professional directory +
- * consent referral) — not built yet. Called from generate-response.ts's
- * `sin_fundamento` path per issue #4's explicit requirement: branch
- * detection succeeded even though citation grounding failed, so a
- * professional referral is still appropriate. No-op until #6 lands.
+ * Verified, branch-matched professionals for a completed consultation
+ * (issue #6). Suggestions are a live query, not precomputed/stored — there's
+ * no "suggestions" table, deliberately, since the underlying data
+ * (verification status, especialidad) can change after a consultation
+ * completes and a stale cached list would go stale silently. No PII
+ * (`dniCuit`/`matricula` stay out of this response entirely — a client
+ * choosing who to refer to doesn't need those, and issue #5 already
+ * confines their decryption to the admin review endpoint).
  */
-export async function suggestDirectory(
-  consultaId: string,
+export async function findSuggestedProfesionales(
   ramaDerecho: RamaDerecho,
-): Promise<void> {
-  void consultaId;
-  void ramaDerecho;
+): Promise<SuggestedProfesional[]> {
+  return db
+    .select({
+      id: profesionales.id,
+      colegio: profesionales.colegio,
+      especialidad: profesionales.especialidad,
+    })
+    .from(profesionales)
+    .where(
+      and(
+        eq(profesionales.estadoVerificacion, "verificado"),
+        sql`${ramaDerecho} = any(${profesionales.especialidad})`,
+      ),
+    );
 }

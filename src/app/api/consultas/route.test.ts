@@ -5,7 +5,6 @@ const mockCheckRateLimit = vi.fn();
 const mockRecordRateLimitEvent = vi.fn();
 const mockClassifyBranch = vi.fn();
 const mockGenerateResponse = vi.fn();
-const mockSuggestDirectory = vi.fn();
 const mockLogAccess = vi.fn();
 const mockLimit = vi.fn();
 const mockWhere = vi.fn(() => ({ limit: mockLimit }));
@@ -31,9 +30,6 @@ vi.mock("@/lib/consultas/branch-classifier", () => ({
 }));
 vi.mock("@/lib/consultas/generate-response", () => ({
   generateResponse: mockGenerateResponse,
-}));
-vi.mock("@/lib/consultas/directory-suggestion", () => ({
-  suggestDirectory: mockSuggestDirectory,
 }));
 vi.mock("@/lib/audit", () => ({ logAccess: mockLogAccess }));
 vi.mock("@/db", () => ({
@@ -70,7 +66,6 @@ describe("POST /api/consultas — rate limit gate", () => {
     mockRecordRateLimitEvent.mockReset();
     mockClassifyBranch.mockReset();
     mockGenerateResponse.mockReset();
-    mockSuggestDirectory.mockReset();
     mockLogAccess.mockReset();
     mockLimit.mockReset();
     mockReturning.mockReset();
@@ -108,9 +103,12 @@ describe("POST /api/consultas — rate limit gate", () => {
     const response = await POST(jsonRequest({ texto: "Mi vecino no me paga el alquiler." }));
 
     expect(response.headers.get("Content-Type")).toBe("text/event-stream");
-    await drainStream(response);
+    const text = await drainStream(response);
     expect(mockRecordRateLimitEvent).toHaveBeenCalledWith("consulta:u1");
     expect(mockClassifyBranch).toHaveBeenCalledWith("Mi vecino no me paga el alquiler.");
+    // consultaId is exposed in the done payload (issue #6) so the client can
+    // fetch directory suggestions for sin_fundamento outcomes too.
+    expect(text).toContain('"consultaId":"consulta-1"');
   });
 
   it("blocks with CONSENT_REQUIRED and never checks the rate limit when consent is missing", async () => {

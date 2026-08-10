@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Step = "disclaimer" | "consent" | "form" | "streaming" | "result";
 
@@ -14,8 +14,112 @@ type RespuestaIa = {
 };
 
 type ResultState =
-  | { estado: "completada"; respuesta: RespuestaIa }
-  | { estado: "sin_fundamento" | "fuera_de_alcance" | "error"; mensaje: string };
+  | { estado: "completada"; respuesta: RespuestaIa; consultaId: string }
+  | { estado: "sin_fundamento"; mensaje: string; consultaId: string }
+  | { estado: "fuera_de_alcance" | "error"; mensaje: string };
+
+type SuggestedProfesional = { id: string; colegio: string; especialidad: string[] };
+type ReferralStatus = "idle" | "referring" | "referred" | "granting" | "granted" | "error";
+
+/**
+ * Suggested professionals for a completada/sin_fundamento consultation
+ * (issue #6). Its own component (not inline in the "result" branch) so its
+ * fetch-on-mount effect is scoped to this consultaId, not the whole
+ * ConsultaFlow lifecycle.
+ */
+function SugerenciasSection({ consultaId }: { consultaId: string }) {
+  const [sugerencias, setSugerencias] = useState<SuggestedProfesional[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [statusByProfesional, setStatusByProfesional] = useState<Record<string, ReferralStatus>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/consultas/${consultaId}/sugerencias`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setSugerencias(data.sugerencias ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("No pudimos cargar los profesionales sugeridos.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [consultaId]);
+
+  async function referir(profesionalId: string) {
+    setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "referring" }));
+    try {
+      const res = await fetch(`/api/consultas/${consultaId}/consentimiento`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profesionalId }),
+      });
+      if (!res.ok) throw new Error();
+      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "referred" }));
+    } catch {
+      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "error" }));
+    }
+  }
+
+  async function compartirContacto(profesionalId: string) {
+    setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "granting" }));
+    try {
+      const res = await fetch(`/api/consultas/${consultaId}/consentimiento`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profesionalId }),
+      });
+      if (!res.ok) throw new Error();
+      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "granted" }));
+    } catch {
+      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "error" }));
+    }
+  }
+
+  if (loadError) return <p style={{ color: "crimson" }}>{loadError}</p>;
+  if (sugerencias === null) return <p>Buscando profesionales matriculados...</p>;
+  if (sugerencias.length === 0) return null;
+
+  return (
+    <div style={{ marginTop: 24 }}>
+      <h2>Profesionales matriculados sugeridos</h2>
+      <p style={{ fontSize: "0.85em", color: "#555" }}>
+        Si querés, podés referir tu consulta a un profesional. Primero se comparte con él o ella un resumen
+        anonimizado de tu caso; vos decidís después si además querés compartir tus datos de contacto.
+      </p>
+      <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+        {sugerencias.map((profesional) => {
+          const status = statusByProfesional[profesional.id] ?? "idle";
+          return (
+            <li key={profesional.id} style={{ border: "1px solid #ccc", padding: 12 }}>
+              <p>
+                <strong>{profesional.colegio}</strong> — {profesional.especialidad.join(", ")}
+              </p>
+              {status === "idle" && (
+                <button type="button" onClick={() => referir(profesional.id)}>
+                  Referir mi consulta a este profesional
+                </button>
+              )}
+              {status === "referring" && <p>Enviando...</p>}
+              {status === "referred" && (
+                <>
+                  <p>Se compartió un resumen anonimizado de tu consulta con este profesional.</p>
+                  <button type="button" onClick={() => compartirContacto(profesional.id)}>
+                    Compartir también mis datos de contacto
+                  </button>
+                </>
+              )}
+              {status === "granting" && <p>Compartiendo tus datos de contacto...</p>}
+              {status === "granted" && <p>Tus datos de contacto fueron compartidos con este profesional.</p>}
+              {status === "error" && <p style={{ color: "crimson" }}>Ocurrió un error. Intentá nuevamente.</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 // ⚠ LEGAL REVIEW required before public launch (issue #4) — draft copy, not final.
 const DISCLAIMER_TEXT =
@@ -174,12 +278,19 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
             setStreamedText("");
           } else if (event === "done") {
             if (data.estado === "completada") {
-              setResult({ estado: "completada", respuesta: data.respuesta as RespuestaIa });
-            } else {
               setResult({
-                estado: data.estado as "sin_fundamento" | "fuera_de_alcance",
-                mensaje: data.mensaje as string,
+                estado: "completada",
+                respuesta: data.respuesta as RespuestaIa,
+                consultaId: data.consultaId as string,
               });
+            } else if (data.estado === "sin_fundamento") {
+              setResult({
+                estado: "sin_fundamento",
+                mensaje: data.mensaje as string,
+                consultaId: data.consultaId as string,
+              });
+            } else {
+              setResult({ estado: "fuera_de_alcance", mensaje: data.mensaje as string });
             }
             setStep("result");
           } else if (event === "error") {
@@ -307,6 +418,9 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
         </>
       )}
       {result && result.estado !== "completada" && <p>{result.mensaje}</p>}
+      {result && (result.estado === "completada" || result.estado === "sin_fundamento") && (
+        <SugerenciasSection consultaId={result.consultaId} />
+      )}
       <button onClick={handleNewConsultation}>Hacer otra consulta</button>
     </main>
   );
