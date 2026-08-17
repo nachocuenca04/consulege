@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { requireRole, UnauthorizedError } from "@/lib/rbac";
 import { DeleteAccountButton } from "./DeleteAccountButton";
 import { dashboard } from "@/lib/copy/dashboard";
 import { TopNavBar } from "@/components/ui/TopNavBar";
 import { Footer } from "@/components/ui/Footer";
 import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 
 export default async function DashboardPage() {
   let actor;
@@ -26,6 +28,13 @@ export default async function DashboardPage() {
           <p className="text-body-md text-on-surface-variant mb-lg">
             {dashboard.sessionAs} <strong className="text-on-surface">{actor.role}</strong>
           </p>
+          {actor.role === "cliente" && (
+            <Link href="/consulta" className="block mb-lg">
+              <Button variant="primary" className="w-full">
+                {dashboard.nuevaConsulta}
+              </Button>
+            </Link>
+          )}
           <DeleteAccountButton />
         </Card>
       </main>
