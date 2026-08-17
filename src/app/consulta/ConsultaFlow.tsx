@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square, Paperclip, Send, Sparkles, Gavel, Info } from "lucide-react";
 import { consulta as copy } from "@/lib/copy/consulta";
+import { getRamaDerechoLabel } from "@/lib/copy/profesional";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
@@ -100,7 +101,9 @@ function SugerenciasSection({ consultaId }: { consultaId: string }) {
                   <VerifiedBadge />
                 </div>
                 <h3 className="font-serif text-headline-md text-primary mb-xs">{profesional.colegio}</h3>
-                <p className="text-body-sm text-on-surface-variant mb-md">{profesional.especialidad.join(", ")}</p>
+                <p className="text-body-sm text-on-surface-variant mb-md">
+                  {profesional.especialidad.map((rama) => getRamaDerechoLabel(rama)).join(", ")}
+                </p>
                 <div className="mt-auto">
                   {status === "idle" && (
                     <Button variant="secondary" onClick={() => referir(profesional.id)} className="w-full">

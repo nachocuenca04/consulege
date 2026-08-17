@@ -1,0 +1,27 @@
+import type { RamaDerecho } from "@/db/schema";
+
+const RAMA_DERECHO_LABELS: Record<RamaDerecho, string> = {
+  civil_comercial: "Civil y Comercial",
+  laboral: "Laboral",
+  penal: "Penal",
+};
+
+/** especialidad columns are stored as text[], not the narrower RamaDerecho[] type — falls back to the raw value for anything unrecognized. */
+export function getRamaDerechoLabel(rama: string): string {
+  return RAMA_DERECHO_LABELS[rama as RamaDerecho] ?? rama;
+}
+
+export const perfilProfesional = {
+  heading: "Mi perfil profesional",
+  colegio: "Colegio",
+  especialidad: "Especialidad",
+  revalidaEn: "Válido hasta",
+  estado: {
+    pendiente: "En revisión",
+    pendienteDetalle:
+      "Tu registro profesional está siendo revisado. Te notificaremos cuando se complete la verificación.",
+    rechazado: "No verificado",
+    rechazadoDetalle:
+      "Tu solicitud de verificación no fue aprobada. Contactá con soporte si creés que se trata de un error.",
+  },
+};

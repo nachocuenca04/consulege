@@ -35,6 +35,13 @@ export default async function DashboardPage() {
               </Button>
             </Link>
           )}
+          {actor.role === "profesional" && (
+            <Link href="/perfil" className="block mb-lg">
+              <Button variant="primary" className="w-full">
+                {dashboard.verPerfilProfesional}
+              </Button>
+            </Link>
+          )}
           <DeleteAccountButton />
         </Card>
       </main>
