@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { dashboard } from "@/lib/copy/dashboard";
+import { Button } from "@/components/ui/Button";
 
 export function DeleteAccountButton() {
   const router = useRouter();
@@ -29,25 +30,30 @@ export function DeleteAccountButton() {
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} style={{ color: "crimson" }}>
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="text-label-md text-error hover:underline"
+      >
         {dashboard.deleteAccount.trigger}
       </button>
     );
   }
 
   return (
-    <div style={{ border: "1px solid crimson", padding: 12, marginTop: 12 }}>
-      <p>
-        <strong>{dashboard.deleteAccount.confirmWarning}</strong> {dashboard.deleteAccount.confirmPrompt}
+    <div className="border border-error rounded-lg p-md">
+      <p className="text-body-sm text-on-surface-variant mb-md">
+        <strong className="text-on-surface">{dashboard.deleteAccount.confirmWarning}</strong>{" "}
+        {dashboard.deleteAccount.confirmPrompt}
       </p>
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-      <div style={{ display: "flex", gap: 12 }}>
-        <button type="button" onClick={handleDelete} disabled={loading} style={{ color: "crimson" }}>
+      {error && <p className="text-body-sm text-error mb-md">{error}</p>}
+      <div className="flex gap-md">
+        <Button variant="danger" onClick={handleDelete} disabled={loading}>
           {loading ? dashboard.deleteAccount.confirming : dashboard.deleteAccount.confirm}
-        </button>
-        <button type="button" onClick={() => setConfirming(false)} disabled={loading}>
+        </Button>
+        <Button variant="secondary" onClick={() => setConfirming(false)} disabled={loading}>
           {dashboard.deleteAccount.cancel}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -2,6 +2,9 @@ import { redirect } from "next/navigation";
 import { requireRole, UnauthorizedError } from "@/lib/rbac";
 import { DeleteAccountButton } from "./DeleteAccountButton";
 import { dashboard } from "@/lib/copy/dashboard";
+import { TopNavBar } from "@/components/ui/TopNavBar";
+import { Footer } from "@/components/ui/Footer";
+import { Card } from "@/components/ui/Card";
 
 export default async function DashboardPage() {
   let actor;
@@ -15,12 +18,18 @@ export default async function DashboardPage() {
   }
 
   return (
-    <main style={{ maxWidth: 400, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>{dashboard.heading}</h1>
-      <p>
-        {dashboard.sessionAs} <strong>{actor.role}</strong>
-      </p>
-      <DeleteAccountButton />
-    </main>
+    <>
+      <TopNavBar authed />
+      <main className="flex-grow flex items-start justify-center px-margin-mobile py-3xl">
+        <Card className="w-full max-w-[28rem] p-xl">
+          <h1 className="font-serif text-headline-lg font-semibold text-primary mb-md">{dashboard.heading}</h1>
+          <p className="text-body-md text-on-surface-variant mb-lg">
+            {dashboard.sessionAs} <strong className="text-on-surface">{actor.role}</strong>
+          </p>
+          <DeleteAccountButton />
+        </Card>
+      </main>
+      <Footer />
+    </>
   );
 }

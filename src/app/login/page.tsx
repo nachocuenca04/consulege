@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { auth } from "@/lib/copy/auth";
+import { TopNavBar } from "@/components/ui/TopNavBar";
+import { Footer } from "@/components/ui/Footer";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,32 +35,36 @@ export default function LoginPage() {
   }
 
   return (
-    <main style={{ maxWidth: 400, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>{auth.login.heading}</h1>
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <label>
-          {auth.login.emailLabel}
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          {auth.login.passwordLabel}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-        <button type="submit" disabled={loading}>
-          {loading ? auth.login.submitting : auth.login.submit}
-        </button>
-      </form>
-    </main>
+    <>
+      <TopNavBar authed={false} />
+      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl">
+        <Card className="w-full max-w-[28rem] p-xl">
+          <h1 className="font-serif text-headline-lg font-semibold text-primary mb-lg">{auth.login.heading}</h1>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-md">
+            <Input
+              label={auth.login.emailLabel}
+              type="email"
+              name="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label={auth.login.passwordLabel}
+              type="password"
+              name="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            {error && <p className="text-body-sm text-error">{error}</p>}
+            <Button type="submit" disabled={loading} className="mt-sm">
+              {loading ? auth.login.submitting : auth.login.submit}
+            </Button>
+          </form>
+        </Card>
+      </main>
+      <Footer />
+    </>
   );
 }

@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { auth } from "@/lib/copy/auth";
+import { TopNavBar } from "@/components/ui/TopNavBar";
+import { Footer } from "@/components/ui/Footer";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -35,37 +40,38 @@ export default function RegisterPage() {
   }
 
   return (
-    <main style={{ maxWidth: 400, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>{auth.register.heading}</h1>
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <label>
-          {auth.register.nombreLabel}
-          <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
-        </label>
-        <label>
-          {auth.register.emailLabel}
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          {auth.register.passwordLabel}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-          />
-        </label>
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-        <button type="submit" disabled={loading}>
-          {loading ? auth.register.submitting : auth.register.submit}
-        </button>
-      </form>
-    </main>
+    <>
+      <TopNavBar authed={false} />
+      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl">
+        <Card className="w-full max-w-[28rem] p-xl">
+          <h1 className="font-serif text-headline-lg font-semibold text-primary mb-lg">{auth.register.heading}</h1>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-md">
+            <Input label={auth.register.nombreLabel} name="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+            <Input
+              label={auth.register.emailLabel}
+              type="email"
+              name="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label={auth.register.passwordLabel}
+              type="password"
+              name="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+            />
+            {error && <p className="text-body-sm text-error">{error}</p>}
+            <Button type="submit" disabled={loading} className="mt-sm">
+              {loading ? auth.register.submitting : auth.register.submit}
+            </Button>
+          </form>
+        </Card>
+      </main>
+      <Footer />
+    </>
   );
 }
