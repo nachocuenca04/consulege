@@ -4,6 +4,7 @@ import { profesionales } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess } from "@/lib/audit";
 import { verificarProfesionalSchema } from "@/lib/validation/profesional";
+import { ERROR_INTERNO, NO_ENCONTRADO } from "@/lib/copy/common";
 
 function defaultRevalidaEn(): string {
   const d = new Date();
@@ -37,7 +38,7 @@ export async function POST(
       .where(eq(profesionales.id, id))
       .limit(1);
     if (!existing) {
-      return Response.json({ error: "No encontrado" }, { status: 404 });
+      return Response.json({ error: NO_ENCONTRADO }, { status: 404 });
     }
     if (existing.estadoVerificacion !== "pendiente") {
       return Response.json(
@@ -69,6 +70,6 @@ export async function POST(
 
     return Response.json(updated);
   } catch (err) {
-    return guardResponse(err) ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guardResponse(err) ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

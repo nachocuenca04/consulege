@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { auth } from "@/lib/copy/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,10 +31,10 @@ export default function LoginPage() {
 
   return (
     <main style={{ maxWidth: 400, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>Iniciar sesión</h1>
+      <h1>{auth.login.heading}</h1>
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <label>
-          Email
+          {auth.login.emailLabel}
           <input
             type="email"
             value={email}
@@ -42,7 +43,7 @@ export default function LoginPage() {
           />
         </label>
         <label>
-          Contraseña
+          {auth.login.passwordLabel}
           <input
             type="password"
             value={password}
@@ -52,7 +53,7 @@ export default function LoginPage() {
         </label>
         {error && <p style={{ color: "crimson" }}>{error}</p>}
         <button type="submit" disabled={loading}>
-          {loading ? "Ingresando..." : "Ingresar"}
+          {loading ? auth.login.submitting : auth.login.submit}
         </button>
       </form>
     </main>

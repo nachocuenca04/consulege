@@ -2,6 +2,7 @@ import { eq, isNull, and } from "drizzle-orm";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 /**
  * Captures the user's international-transfer consent (issue #4, AC #2) —
@@ -22,6 +23,6 @@ export async function POST() {
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("POST /api/perfil/consentimiento failed", err);
-    return guarded ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guarded ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

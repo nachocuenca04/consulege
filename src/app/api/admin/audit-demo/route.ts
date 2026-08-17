@@ -1,5 +1,6 @@
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess, MotivoRequiredError } from "@/lib/audit";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 /**
  * Scaffolding-only route exercising the "need to know" (`motivo`-required)
@@ -28,6 +29,6 @@ export async function POST(request: Request) {
     if (err instanceof MotivoRequiredError) {
       return Response.json({ error: err.message }, { status: 400 });
     }
-    return guardResponse(err) ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guardResponse(err) ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

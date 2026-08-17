@@ -31,7 +31,10 @@ export const profiles = pgTable("profiles", {
 
 export const auditLog = pgTable("audit_log", {
   id: uuid("id").primaryKey().defaultRandom(),
-  actorId: uuid("actor_id").references(() => profiles.id),
+  // SET NULL, not CASCADE: audit records survive account deletion (issue #7's
+  // hard-delete) as a compliance/security trail of what happened, they just
+  // lose the link to a now-deleted actor's identity.
+  actorId: uuid("actor_id").references(() => profiles.id, { onDelete: "set null" }),
   accion: text("accion").notNull(),
   recursoTipo: text("recurso_tipo").notNull(),
   recursoId: uuid("recurso_id"),
@@ -71,9 +74,11 @@ export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
  */
 export const profesionales = pgTable("profesionales", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // CASCADE: deleting the account deletes their professional record too
+  // (issue #7's hard-delete).
   userId: uuid("user_id")
     .notNull()
-    .references(() => profiles.id),
+    .references(() => profiles.id, { onDelete: "cascade" }),
   dniCuit: text("dni_cuit").notNull(),
   matricula: text("matricula").notNull(),
   colegio: text("colegio").notNull().default("Colegio de Abogados de Mendoza"),
@@ -81,7 +86,10 @@ export const profesionales = pgTable("profesionales", {
   estadoVerificacion: text("estado_verificacion", { enum: ESTADOS_VERIFICACION })
     .notNull()
     .default("pendiente"),
-  verificadoPor: uuid("verificado_por").references(() => profiles.id),
+  // SET NULL: if the admin who verified this record later deletes their own
+  // account, the professional record itself must survive — only the "who
+  // verified it" attribution is lost.
+  verificadoPor: uuid("verificado_por").references(() => profiles.id, { onDelete: "set null" }),
   verificadoEn: timestamp("verificado_en", { withTimezone: true }),
   // Tracked only in v1 — no automated reminder/enforcement (epic #1 scope).
   revalidaEn: date("revalida_en"),
@@ -151,9 +159,11 @@ export type ConsultaRama = RamaDerecho | "fuera_de_alcance";
  */
 export const consultas = pgTable("consultas", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // CASCADE: deleting the account deletes their consultas too (issue #7's
+  // hard-delete) — consentimientos.consultaId cascades further from there.
   clienteId: uuid("cliente_id")
     .notNull()
-    .references(() => profiles.id),
+    .references(() => profiles.id, { onDelete: "cascade" }),
   ramaDerecho: text("rama_derecho", { enum: [...RAMAS_DERECHO, "fuera_de_alcance"] }).notNull(),
   textoCaso: text("texto_caso").notNull(),
   respuestaIa: jsonb("respuesta_ia"),
@@ -176,12 +186,14 @@ export const consentimientos = pgTable(
   "consentimientos",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    // Both CASCADE (issue #7's hard-delete): a referral has no meaning once
+    // either side of it is gone.
     consultaId: uuid("consulta_id")
       .notNull()
-      .references(() => consultas.id),
+      .references(() => consultas.id, { onDelete: "cascade" }),
     profesionalId: uuid("profesional_id")
       .notNull()
-      .references(() => profesionales.id),
+      .references(() => profesionales.id, { onDelete: "cascade" }),
     resumenAnonimizado: text("resumen_anonimizado").notNull(),
     consentimientoOtorgado: boolean("consentimiento_otorgado").notNull().default(false),
     consentimientoEn: timestamp("consentimiento_en", { withTimezone: true }),

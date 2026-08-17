@@ -7,6 +7,7 @@ import { logAccess } from "@/lib/audit";
 import { crearConsultaSchema } from "@/lib/validation/consultas";
 import { classifyBranch } from "@/lib/consultas/branch-classifier";
 import { generateResponse } from "@/lib/consultas/generate-response";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -171,6 +172,6 @@ export async function POST(request: Request) {
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("POST /api/consultas failed before streaming", err);
-    return guarded ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guarded ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

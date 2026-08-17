@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { profesionales, ESTADOS_VERIFICACION, type EstadoVerificacion } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess } from "@/lib/audit";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 /**
  * Admin queue listing. Deliberately does NOT select dni_cuit/matricula —
@@ -50,6 +51,6 @@ export async function GET(request: Request) {
 
     return Response.json({ profesionales: rows });
   } catch (err) {
-    return guardResponse(err) ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guardResponse(err) ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

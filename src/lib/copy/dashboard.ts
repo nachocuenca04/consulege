@@ -1,0 +1,15 @@
+export const dashboard = {
+  heading: "Panel",
+  sessionAs: "Sesión iniciada como:",
+  deleteAccount: {
+    trigger: "Eliminar mi cuenta",
+    confirmWarning: "¿Estás seguro?",
+    confirmPrompt:
+      "Esta acción elimina permanentemente tu cuenta y todos tus datos " +
+      "(consultas, referidos) y no se puede deshacer.",
+    confirm: "Sí, eliminar mi cuenta",
+    confirming: "Eliminando...",
+    cancel: "Cancelar",
+    error: "No pudimos eliminar tu cuenta. Intentá nuevamente.",
+  },
+};

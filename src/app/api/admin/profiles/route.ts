@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess } from "@/lib/audit";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 /**
  * Admin-only profile listing. Not a de-anonymizing action (profiles hold
@@ -21,6 +22,6 @@ export async function GET() {
     });
     return Response.json({ profiles: rows });
   } catch (err) {
-    return guardResponse(err) ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guardResponse(err) ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

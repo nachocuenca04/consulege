@@ -1,6 +1,7 @@
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { transcribeAudio } from "@/lib/audio/transcribe";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // Whisper's own upload cap.
 const ALLOWED_MIME_TYPES = new Set([
@@ -57,6 +58,6 @@ export async function POST(request: Request) {
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("POST /api/transcribir failed", err);
-    return guarded ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guarded ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

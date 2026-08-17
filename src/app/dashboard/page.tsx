@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireRole, UnauthorizedError } from "@/lib/rbac";
+import { DeleteAccountButton } from "./DeleteAccountButton";
+import { dashboard } from "@/lib/copy/dashboard";
 
 export default async function DashboardPage() {
   let actor;
@@ -14,10 +16,11 @@ export default async function DashboardPage() {
 
   return (
     <main style={{ maxWidth: 400, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>Panel</h1>
+      <h1>{dashboard.heading}</h1>
       <p>
-        Sesión iniciada como: <strong>{actor.role}</strong>
+        {dashboard.sessionAs} <strong>{actor.role}</strong>
       </p>
+      <DeleteAccountButton />
     </main>
   );
 }
