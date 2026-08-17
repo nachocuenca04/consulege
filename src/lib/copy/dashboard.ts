@@ -3,6 +3,7 @@ export const dashboard = {
   sessionAs: "Sesión iniciada como:",
   nuevaConsulta: "Nueva consulta",
   verHistorial: "Ver mi historial",
+  registroProfesionalCta: "¿Sos abogado/a? Registrate como profesional",
   verPerfilProfesional: "Ver mi perfil profesional",
   deleteAccount: {
     trigger: "Eliminar mi cuenta",
