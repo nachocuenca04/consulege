@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Mic, Square, Paperclip, Send, Sparkles, Gavel, Info } from "lucide-react";
 import { consulta as copy } from "@/lib/copy/consulta";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 
 type Step = "disclaimer" | "consent" | "form" | "streaming" | "result";
 
@@ -78,44 +82,50 @@ function SugerenciasSection({ consultaId }: { consultaId: string }) {
     }
   }
 
-  if (loadError) return <p style={{ color: "crimson" }}>{loadError}</p>;
-  if (sugerencias === null) return <p>{copy.sugerencias.cargando}</p>;
+  if (loadError) return <p className="text-body-sm text-error">{loadError}</p>;
+  if (sugerencias === null) return <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.cargando}</p>;
   if (sugerencias.length === 0) return null;
 
   return (
-    <div style={{ marginTop: 24 }}>
-      <h2>{copy.sugerencias.heading}</h2>
-      <p style={{ fontSize: "0.85em", color: "#555" }}>{copy.sugerencias.intro}</p>
-      <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+    <section className="mt-3xl">
+      <h2 className="font-serif text-headline-lg font-semibold text-primary mb-xs">{copy.sugerencias.heading}</h2>
+      <p className="text-body-md text-on-surface-variant max-w-[42rem] mb-lg">{copy.sugerencias.intro}</p>
+      <ul className="grid grid-cols-1 md:grid-cols-3 gap-lg list-none p-0">
         {sugerencias.map((profesional) => {
           const status = statusByProfesional[profesional.id] ?? "idle";
           return (
-            <li key={profesional.id} style={{ border: "1px solid #ccc", padding: 12 }}>
-              <p>
-                <strong>{profesional.colegio}</strong> — {profesional.especialidad.join(", ")}
-              </p>
-              {status === "idle" && (
-                <button type="button" onClick={() => referir(profesional.id)}>
-                  {copy.sugerencias.referir}
-                </button>
-              )}
-              {status === "referring" && <p>{copy.sugerencias.enviando}</p>}
-              {status === "referred" && (
-                <>
-                  <p>{copy.sugerencias.referido}</p>
-                  <button type="button" onClick={() => compartirContacto(profesional.id)}>
-                    {copy.sugerencias.compartirContacto}
-                  </button>
-                </>
-              )}
-              {status === "granting" && <p>{copy.sugerencias.compartiendo}</p>}
-              {status === "granted" && <p>{copy.sugerencias.compartido}</p>}
-              {status === "error" && <p style={{ color: "crimson" }}>{copy.sugerencias.error}</p>}
+            <li key={profesional.id}>
+              <Card className="p-lg h-full flex flex-col">
+                <div className="mb-md">
+                  <VerifiedBadge />
+                </div>
+                <h3 className="font-serif text-headline-md text-primary mb-xs">{profesional.colegio}</h3>
+                <p className="text-body-sm text-on-surface-variant mb-md">{profesional.especialidad.join(", ")}</p>
+                <div className="mt-auto">
+                  {status === "idle" && (
+                    <Button variant="secondary" onClick={() => referir(profesional.id)} className="w-full">
+                      {copy.sugerencias.referir}
+                    </Button>
+                  )}
+                  {status === "referring" && <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.enviando}</p>}
+                  {status === "referred" && (
+                    <div className="flex flex-col gap-sm">
+                      <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.referido}</p>
+                      <Button variant="primary" onClick={() => compartirContacto(profesional.id)} className="w-full">
+                        {copy.sugerencias.compartirContacto}
+                      </Button>
+                    </div>
+                  )}
+                  {status === "granting" && <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.compartiendo}</p>}
+                  {status === "granted" && <p className="text-body-sm text-legal-gold font-semibold">{copy.sugerencias.compartido}</p>}
+                  {status === "error" && <p className="text-body-sm text-error">{copy.sugerencias.error}</p>}
+                </div>
+              </Card>
             </li>
           );
         })}
       </ul>
-    </div>
+    </section>
   );
 }
 
@@ -312,148 +322,215 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
 
   if (step === "disclaimer") {
     return (
-      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>{copy.disclaimer.heading}</h1>
-        <p style={{ whiteSpace: "pre-wrap" }}>{copy.disclaimer.text}</p>
-        <button onClick={handleAcceptDisclaimer}>{copy.disclaimer.accept}</button>
+      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl">
+        <Card className="w-full max-w-[36rem] p-xl">
+          <h1 className="font-serif text-headline-lg font-semibold text-primary mb-md">{copy.disclaimer.heading}</h1>
+          <p className="text-body-md text-on-surface-variant whitespace-pre-wrap mb-lg">{copy.disclaimer.text}</p>
+          <Button onClick={handleAcceptDisclaimer}>{copy.disclaimer.accept}</Button>
+        </Card>
       </main>
     );
   }
 
   if (step === "consent") {
     return (
-      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>{copy.consent.heading}</h1>
-        <p style={{ whiteSpace: "pre-wrap" }}>{copy.consent.text}</p>
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-        <button onClick={handleAcceptConsent} disabled={loading}>
-          {loading ? copy.consent.accepting : copy.consent.accept}
-        </button>
+      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl">
+        <Card className="w-full max-w-[36rem] p-xl">
+          <h1 className="font-serif text-headline-lg font-semibold text-primary mb-md">{copy.consent.heading}</h1>
+          <p className="text-body-md text-on-surface-variant whitespace-pre-wrap mb-lg">{copy.consent.text}</p>
+          {error && <p className="text-body-sm text-error mb-md">{error}</p>}
+          <Button onClick={handleAcceptConsent} disabled={loading}>
+            {loading ? copy.consent.accepting : copy.consent.accept}
+          </Button>
+        </Card>
       </main>
     );
   }
 
   if (step === "form") {
     return (
-      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>{copy.form.heading}</h1>
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <label>
+      <main className="flex-grow flex flex-col items-center px-margin-mobile md:px-margin-desktop py-3xl max-w-[48rem] mx-auto w-full">
+        <h1 className="font-serif text-headline-lg-mobile md:text-display-lg-mobile font-bold text-primary text-center mb-xl">
+          {copy.form.heading}
+        </h1>
+        <form
+          onSubmit={handleSubmit}
+          className="w-full bg-surface-container-lowest rounded-xl shadow-legal border border-outline-variant p-sm focus-within:ring-2 focus-within:ring-primary transition-all"
+        >
+          <label className="sr-only" htmlFor="legal-query">
             {copy.form.descripcionLabel}
-            <textarea
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              rows={8}
-              required
-              style={{ width: "100%", display: "block" }}
-            />
           </label>
-
-          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {!recording ? (
-              <button type="button" onClick={startRecording} disabled={transcribing}>
-                {copy.form.grabarAudio}
-              </button>
-            ) : (
-              <button type="button" onClick={stopRecording}>
-                {copy.form.detenerGrabacion}
-              </button>
-            )}
-            <label style={{ cursor: "pointer" }}>
-              {copy.form.subirAudio}
-              <input
-                type="file"
-                accept="audio/*"
-                onChange={handleFileUpload}
-                disabled={transcribing || recording}
-                style={{ display: "block" }}
-              />
-            </label>
+          <textarea
+            id="legal-query"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            rows={8}
+            required
+            placeholder={copy.form.descripcionLabel}
+            className="w-full min-h-[160px] p-lg bg-transparent border-none focus:outline-none resize-none text-body-lg text-on-surface placeholder:text-outline-variant"
+          />
+          <div className="flex items-center justify-between border-t border-outline-variant/30 p-md flex-wrap gap-md">
+            <div className="flex items-center gap-md">
+              {!recording ? (
+                <button
+                  type="button"
+                  onClick={startRecording}
+                  disabled={transcribing}
+                  className="p-sm text-outline hover:text-primary hover:bg-primary-fixed transition-colors rounded-lg flex items-center gap-xs disabled:opacity-50"
+                >
+                  <Mic className="w-5 h-5" />
+                  <span className="text-label-sm hidden sm:inline">{copy.form.grabarAudio}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  className="p-sm text-error hover:bg-error-container transition-colors rounded-lg flex items-center gap-xs"
+                >
+                  <Square className="w-5 h-5" />
+                  <span className="text-label-sm hidden sm:inline">{copy.form.detenerGrabacion}</span>
+                </button>
+              )}
+              <label className="p-sm text-outline hover:text-primary hover:bg-primary-fixed transition-colors rounded-lg flex items-center gap-xs cursor-pointer">
+                <Paperclip className="w-5 h-5" />
+                <span className="text-label-sm hidden sm:inline">{copy.form.subirAudio}</span>
+                <input
+                  type="file"
+                  accept="audio/*"
+                  onChange={handleFileUpload}
+                  disabled={transcribing || recording}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            <Button type="submit" disabled={!texto.trim() || transcribing}>
+              {copy.form.submit}
+              <Send className="w-4 h-4" />
+            </Button>
           </div>
-          {transcribing && <p>{copy.form.transcribiendo}</p>}
-          <p style={{ fontSize: "0.85em", color: "#555" }}>{copy.form.revisarTranscripcion}</p>
-
-          {error && <p style={{ color: "crimson" }}>{error}</p>}
-          <button type="submit" disabled={!texto.trim() || transcribing}>
-            {copy.form.submit}
-          </button>
         </form>
+        {transcribing && <p className="text-body-sm text-on-surface-variant mt-md">{copy.form.transcribiendo}</p>}
+        <p className="text-body-sm text-on-surface-variant mt-md text-center">{copy.form.revisarTranscripcion}</p>
+        {error && <p className="text-body-sm text-error mt-md">{error}</p>}
       </main>
     );
   }
 
   if (step === "streaming") {
     return (
-      <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>{copy.streaming.heading}</h1>
-        {regenerating && <p>{copy.streaming.regenerando}</p>}
-        <p style={{ whiteSpace: "pre-wrap" }}>{streamedText}</p>
+      <main className="flex-grow flex items-start justify-center px-margin-mobile py-3xl">
+        <Card className="w-full max-w-[42rem] p-xl">
+          <div className="flex items-center gap-sm text-primary mb-md">
+            <Sparkles className="w-5 h-5" />
+            <span className="text-label-md uppercase tracking-widest">{copy.streaming.heading}</span>
+          </div>
+          {regenerating && <p className="text-body-sm text-on-surface-variant mb-md">{copy.streaming.regenerando}</p>}
+          <p className="text-body-md text-on-surface-variant whitespace-pre-wrap">{streamedText}</p>
+        </Card>
       </main>
     );
   }
 
   return (
-    <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>{copy.result.heading}</h1>
+    <main className="flex-grow px-margin-mobile md:px-margin-desktop py-3xl max-w-container-max mx-auto w-full">
       {result && result.estado === "completada" && (
         <>
-          <p>
-            <strong>{copy.result.encuadreLegal}</strong> {result.respuesta.encuadre_legal}
-          </p>
-          <p style={{ whiteSpace: "pre-wrap" }}>{result.respuesta.texto_respuesta}</p>
-          <h2>{copy.result.articulosCitados}</h2>
-          <ul>
-            {result.respuesta.articulos_citados.map((articulo) => (
-              <li key={`${articulo.codigo}-${articulo.articulo}`}>
-                {articulo.codigo}, {copy.result.articuloPrefix} {articulo.articulo}
-              </li>
-            ))}
-          </ul>
-          <p style={{ fontSize: "0.85em", color: "#555" }}>{result.respuesta.nota_alcance}</p>
+          <div className="flex items-center gap-sm text-primary mb-md">
+            <Sparkles className="w-5 h-5" />
+            <span className="text-label-md uppercase tracking-widest">{copy.result.heading}</span>
+          </div>
+
+          <Card className="p-lg mb-lg">
+            <p className="text-label-md text-legal-gold mb-xs">{copy.result.encuadreLegal}</p>
+            <p className="font-serif text-headline-md text-primary mb-lg">{result.respuesta.encuadre_legal}</p>
+            <p className="text-body-md text-on-surface-variant whitespace-pre-wrap leading-relaxed">
+              {result.respuesta.texto_respuesta}
+            </p>
+          </Card>
+
+          {result.respuesta.articulos_citados.length > 0 && (
+            <div className="mb-lg">
+              <h2 className="font-serif text-headline-md text-primary mb-md">{copy.result.articulosCitados}</h2>
+              <div className="flex flex-col gap-md">
+                {result.respuesta.articulos_citados.map((articulo) => (
+                  <div
+                    key={`${articulo.codigo}-${articulo.articulo}`}
+                    className="bg-surface-container-low border-l-4 border-legal-gold p-md rounded-r-lg"
+                  >
+                    <div className="flex items-center gap-xs mb-xs text-legal-gold">
+                      <Gavel className="w-4 h-4" />
+                      <span className="text-label-sm">
+                        {articulo.articulo}, {articulo.codigo}
+                      </span>
+                    </div>
+                    <p className="font-serif italic text-body-lg text-on-surface">{articulo.texto}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-surface-container-high/50 border border-outline rounded-xl p-lg flex gap-lg items-center mb-3xl">
+            <div className="bg-primary-container p-md rounded-full text-on-primary-container flex-shrink-0">
+              <Info className="w-5 h-5" />
+            </div>
+            <p className="text-body-sm text-on-surface-variant">{result.respuesta.nota_alcance}</p>
+          </div>
         </>
       )}
-      {result && result.estado !== "completada" && <p>{result.mensaje}</p>}
+
+      {result && result.estado !== "completada" && (
+        <Card className="p-lg mb-3xl max-w-[42rem]">
+          <p className="text-body-md text-on-surface-variant">{result.mensaje}</p>
+        </Card>
+      )}
+
       {result &&
         (result.estado === "completada" || result.estado === "sin_fundamento") &&
         deleteState !== "deleted" && <SugerenciasSection consultaId={result.consultaId} />}
 
       {result &&
         (result.estado === "completada" || result.estado === "sin_fundamento") &&
-        deleteState === "deleted" && <p>{copy.result.eliminada}</p>}
+        deleteState === "deleted" && <p className="text-body-md text-on-surface-variant mt-xl">{copy.result.eliminada}</p>}
 
       {result &&
         (result.estado === "completada" || result.estado === "sin_fundamento") &&
         deleteState !== "deleted" && (
-          <div style={{ marginTop: 24 }}>
+          <div className="mt-xl">
             {deleteState === "idle" && (
-              <button type="button" onClick={() => setDeleteState("confirming")} style={{ color: "crimson" }}>
+              <button
+                type="button"
+                onClick={() => setDeleteState("confirming")}
+                className="text-label-md text-error hover:underline"
+              >
                 {copy.result.delete.trigger}
               </button>
             )}
             {deleteState === "confirming" && (
-              <div style={{ border: "1px solid crimson", padding: 12 }}>
-                <p>
-                  <strong>{copy.result.delete.confirmWarning}</strong> {copy.result.delete.confirmPrompt}
+              <div className="border border-error rounded-lg p-md max-w-[36rem]">
+                <p className="text-body-sm text-on-surface-variant mb-md">
+                  <strong className="text-on-surface">{copy.result.delete.confirmWarning}</strong>{" "}
+                  {copy.result.delete.confirmPrompt}
                 </p>
-                <div style={{ display: "flex", gap: 12 }}>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteConsulta(result.consultaId)}
-                    style={{ color: "crimson" }}
-                  >
+                <div className="flex gap-md">
+                  <Button variant="danger" onClick={() => handleDeleteConsulta(result.consultaId)}>
                     {copy.result.delete.confirm}
-                  </button>
-                  <button type="button" onClick={() => setDeleteState("idle")}>
+                  </Button>
+                  <Button variant="secondary" onClick={() => setDeleteState("idle")}>
                     {copy.result.delete.cancel}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
-            {deleteState === "deleting" && <p>{copy.result.delete.confirming}</p>}
+            {deleteState === "deleting" && <p className="text-body-sm text-on-surface-variant">{copy.result.delete.confirming}</p>}
           </div>
         )}
 
-      <button onClick={handleNewConsultation}>{copy.result.nuevaConsulta}</button>
+      <div className="mt-xl">
+        <Button variant="secondary" onClick={handleNewConsultation}>
+          {copy.result.nuevaConsulta}
+        </Button>
+      </div>
     </main>
   );
 }

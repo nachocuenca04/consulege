@@ -48,7 +48,6 @@ export const consulta = {
     heading: "Resultado",
     encuadreLegal: "Encuadre legal:",
     articulosCitados: "Artículos citados",
-    articuloPrefix: "Art.",
     nuevaConsulta: "Hacer otra consulta",
     eliminada: "Esta consulta fue eliminada.",
     delete: {
