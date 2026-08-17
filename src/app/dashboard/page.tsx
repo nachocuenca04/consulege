@@ -40,6 +40,9 @@ export default async function DashboardPage() {
                   {dashboard.verHistorial}
                 </Button>
               </Link>
+              <Link href="/profesionales/registro" className="text-label-md text-primary hover:underline text-center mt-xs">
+                {dashboard.registroProfesionalCta}
+              </Link>
             </div>
           )}
           {actor.role === "profesional" && (

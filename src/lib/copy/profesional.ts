@@ -11,6 +11,23 @@ export function getRamaDerechoLabel(rama: string): string {
   return RAMA_DERECHO_LABELS[rama as RamaDerecho] ?? rama;
 }
 
+export const registroProfesional = {
+  heading: "Registrate como profesional",
+  intro:
+    "Completá tus datos para solicitar la verificación como profesional matriculado. " +
+    "Un administrador va a revisar tu solicitud antes de aprobarla.",
+  dniCuitLabel: "DNI / CUIT",
+  matriculaLabel: "Matrícula profesional",
+  colegioLabel: "Colegio",
+  colegioFijo: "Colegio de Abogados de Mendoza",
+  especialidadLabel: "Especialidad",
+  especialidadHint: "Elegí al menos una.",
+  especialidadError: "Seleccioná al menos una especialidad.",
+  submit: "Enviar solicitud",
+  submitting: "Enviando...",
+  errorGenerico: "No pudimos registrar tu solicitud. Intentá nuevamente.",
+};
+
 export const perfilProfesional = {
   heading: "Mi perfil profesional",
   colegio: "Colegio",
