@@ -36,6 +36,13 @@
       "when": 1786318002509,
       "tag": "0004_goofy_prowler",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1786324307426,
+      "tag": "0005_minor_moonstone",
+      "breakpoints": true
     }
   ]
 }

@@ -33,3 +33,19 @@ export async function getClientEmail(userId: string): Promise<string | null> {
   if (error || !data.user) return null;
   return data.user.email ?? null;
 }
+
+/**
+ * Deletes a user from Supabase-managed auth.users (issue #7, epic DoD #5 —
+ * Ley 25.326 immediate hard-delete on request). `profiles.id` has
+ * ON DELETE CASCADE on its FK to auth.users(id), and every downstream table
+ * (consultas, profesionales, consentimientos) cascades from `profiles` in
+ * turn — so this single call is the entire account deletion, not the first
+ * step of a longer manual cleanup.
+ */
+export async function deleteAuthUser(userId: string): Promise<void> {
+  const admin = getAdminClient();
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) {
+    throw new Error(`No se pudo eliminar la cuenta: ${error.message}`);
+  }
+}

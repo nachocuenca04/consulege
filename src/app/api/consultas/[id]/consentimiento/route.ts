@@ -5,6 +5,7 @@ import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess } from "@/lib/audit";
 import { consentimientoSchema } from "@/lib/validation/consentimiento";
 import { scrubCaseText, PiiScrubFailedError } from "@/lib/consultas/pii-scrubber";
+import { ERROR_INTERNO, NO_ENCONTRADO } from "@/lib/copy/common";
 
 function isSupportedRama(rama: string): rama is RamaDerecho {
   return (RAMAS_DERECHO as readonly string[]).includes(rama);
@@ -51,7 +52,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/consultas/[
 
     const consulta = await loadOwnedConsulta(id, actor.userId);
     if (!consulta) {
-      return Response.json({ error: "No encontrado" }, { status: 404 });
+      return Response.json({ error: NO_ENCONTRADO }, { status: 404 });
     }
 
     // Defense in depth — never trust a client-supplied profesionalId against
@@ -110,7 +111,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/consultas/[
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("POST /api/consultas/[id]/consentimiento failed", err);
-    return guarded ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guarded ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }
 
@@ -133,7 +134,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/consultas/
 
     const consulta = await loadOwnedConsulta(id, actor.userId);
     if (!consulta) {
-      return Response.json({ error: "No encontrado" }, { status: 404 });
+      return Response.json({ error: NO_ENCONTRADO }, { status: 404 });
     }
 
     const [existing] = await db
@@ -143,7 +144,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/consultas/
       .limit(1);
 
     if (!existing) {
-      return Response.json({ error: "No encontrado" }, { status: 404 });
+      return Response.json({ error: NO_ENCONTRADO }, { status: 404 });
     }
 
     const [row] = await db
@@ -168,6 +169,6 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/consultas/
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("PATCH /api/consultas/[id]/consentimiento failed", err);
-    return guarded ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guarded ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

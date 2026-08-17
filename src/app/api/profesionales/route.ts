@@ -5,6 +5,7 @@ import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess } from "@/lib/audit";
 import { encryptPii } from "@/lib/crypto/pii";
 import { registroProfesionalSchema } from "@/lib/validation/profesional";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 /**
  * Self-service professional registration. Any authenticated cliente can
@@ -58,6 +59,6 @@ export async function POST(request: Request) {
 
     return Response.json(created, { status: 201 });
   } catch (err) {
-    return guardResponse(err) ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guardResponse(err) ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

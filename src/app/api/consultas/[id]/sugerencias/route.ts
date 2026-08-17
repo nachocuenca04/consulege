@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { consultas, RAMAS_DERECHO, type RamaDerecho } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { findSuggestedProfesionales } from "@/lib/consultas/directory-suggestion";
+import { ERROR_INTERNO, NO_ENCONTRADO } from "@/lib/copy/common";
 
 function isSupportedRama(rama: string): rama is RamaDerecho {
   return (RAMAS_DERECHO as readonly string[]).includes(rama);
@@ -26,7 +27,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/consultas/[i
       .limit(1);
 
     if (!consulta || consulta.clienteId !== actor.userId) {
-      return Response.json({ error: "No encontrado" }, { status: 404 });
+      return Response.json({ error: NO_ENCONTRADO }, { status: 404 });
     }
 
     if (
@@ -44,6 +45,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/consultas/[i
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("GET /api/consultas/[id]/sugerencias failed", err);
-    return guarded ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guarded ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

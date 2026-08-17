@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { consulta as copy } from "@/lib/copy/consulta";
 
 type Step = "disclaimer" | "consent" | "form" | "streaming" | "result";
 
@@ -40,7 +41,7 @@ function SugerenciasSection({ consultaId }: { consultaId: string }) {
         if (!cancelled) setSugerencias(data.sugerencias ?? []);
       })
       .catch(() => {
-        if (!cancelled) setLoadError("No pudimos cargar los profesionales sugeridos.");
+        if (!cancelled) setLoadError(copy.sugerencias.loadError);
       });
     return () => {
       cancelled = true;
@@ -78,16 +79,13 @@ function SugerenciasSection({ consultaId }: { consultaId: string }) {
   }
 
   if (loadError) return <p style={{ color: "crimson" }}>{loadError}</p>;
-  if (sugerencias === null) return <p>Buscando profesionales matriculados...</p>;
+  if (sugerencias === null) return <p>{copy.sugerencias.cargando}</p>;
   if (sugerencias.length === 0) return null;
 
   return (
     <div style={{ marginTop: 24 }}>
-      <h2>Profesionales matriculados sugeridos</h2>
-      <p style={{ fontSize: "0.85em", color: "#555" }}>
-        Si querés, podés referir tu consulta a un profesional. Primero se comparte con él o ella un resumen
-        anonimizado de tu caso; vos decidís después si además querés compartir tus datos de contacto.
-      </p>
+      <h2>{copy.sugerencias.heading}</h2>
+      <p style={{ fontSize: "0.85em", color: "#555" }}>{copy.sugerencias.intro}</p>
       <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
         {sugerencias.map((profesional) => {
           const status = statusByProfesional[profesional.id] ?? "idle";
@@ -98,21 +96,21 @@ function SugerenciasSection({ consultaId }: { consultaId: string }) {
               </p>
               {status === "idle" && (
                 <button type="button" onClick={() => referir(profesional.id)}>
-                  Referir mi consulta a este profesional
+                  {copy.sugerencias.referir}
                 </button>
               )}
-              {status === "referring" && <p>Enviando...</p>}
+              {status === "referring" && <p>{copy.sugerencias.enviando}</p>}
               {status === "referred" && (
                 <>
-                  <p>Se compartió un resumen anonimizado de tu consulta con este profesional.</p>
+                  <p>{copy.sugerencias.referido}</p>
                   <button type="button" onClick={() => compartirContacto(profesional.id)}>
-                    Compartir también mis datos de contacto
+                    {copy.sugerencias.compartirContacto}
                   </button>
                 </>
               )}
-              {status === "granting" && <p>Compartiendo tus datos de contacto...</p>}
-              {status === "granted" && <p>Tus datos de contacto fueron compartidos con este profesional.</p>}
-              {status === "error" && <p style={{ color: "crimson" }}>Ocurrió un error. Intentá nuevamente.</p>}
+              {status === "granting" && <p>{copy.sugerencias.compartiendo}</p>}
+              {status === "granted" && <p>{copy.sugerencias.compartido}</p>}
+              {status === "error" && <p style={{ color: "crimson" }}>{copy.sugerencias.error}</p>}
             </li>
           );
         })}
@@ -120,21 +118,6 @@ function SugerenciasSection({ consultaId }: { consultaId: string }) {
     </div>
   );
 }
-
-// ⚠ LEGAL REVIEW required before public launch (issue #4) — draft copy, not final.
-const DISCLAIMER_TEXT =
-  "Este asistente utiliza inteligencia artificial para brindarte información legal general " +
-  "basada en los códigos y leyes vigentes en Argentina. No constituye asesoramiento legal " +
-  "personalizado ni reemplaza la consulta con un profesional matriculado. La información " +
-  "brindada no incluye análisis de jurisprudencia ni de doctrina, y no debe utilizarse como " +
-  "única base para tomar decisiones legales importantes.";
-
-// ⚠ LEGAL REVIEW required before public launch (issue #4) — draft copy, adapted from issue text
-// after the provider switch from Anthropic to OpenAI.
-const CONSENT_TEXT =
-  "Tu consulta se procesa mediante un servicio de inteligencia artificial (OpenAI) con sede " +
-  "fuera de la Argentina, lo que implica una transferencia internacional de tus datos personales " +
-  "conforme la Ley 25.326. Al continuar, das tu consentimiento para esta transferencia.";
 
 function parseSseFrame(frame: string): { event: string; data: unknown } | null {
   const eventMatch = frame.match(/^event: (.+)$/m);
@@ -157,6 +140,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
   const [streamedText, setStreamedText] = useState("");
   const [regenerating, setRegenerating] = useState(false);
   const [result, setResult] = useState<ResultState | null>(null);
+  const [deleteState, setDeleteState] = useState<"idle" | "confirming" | "deleting" | "deleted">("idle");
 
   function handleAcceptDisclaimer() {
     setStep(hasConsent ? "form" : "consent");
@@ -170,7 +154,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
       if (!res.ok) throw new Error();
       setStep("form");
     } catch {
-      setError("No pudimos registrar tu consentimiento. Intentá nuevamente.");
+      setError(copy.consent.error);
     } finally {
       setLoading(false);
     }
@@ -184,10 +168,10 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
       formData.append("audio", audio, filename);
       const res = await fetch("/api/transcribir", { method: "POST", body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Error al transcribir el audio.");
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : copy.form.transcribirError);
       setTexto((prev) => (prev.trim() ? `${prev.trim()} ${data.texto}` : data.texto));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al transcribir el audio.");
+      setError(err instanceof Error ? err.message : copy.form.transcribirError);
     } finally {
       setTranscribing(false);
     }
@@ -211,7 +195,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
       recorder.start();
       setRecording(true);
     } catch {
-      setError("No pudimos acceder al micrófono. Verificá los permisos del navegador.");
+      setError(copy.form.microfonoError);
     }
   }
 
@@ -248,9 +232,9 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
           setStep("consent");
           return;
         }
-        throw new Error(typeof data.error === "string" ? data.error : "Error al enviar tu consulta.");
+        throw new Error(typeof data.error === "string" ? data.error : copy.form.enviarError);
       }
-      if (!res.body) throw new Error("Respuesta sin contenido.");
+      if (!res.body) throw new Error(copy.form.respuestaSinContenido);
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -300,7 +284,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al enviar tu consulta.");
+      setError(err instanceof Error ? err.message : copy.form.enviarError);
       setStep("form");
     }
   }
@@ -310,15 +294,28 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
     setStreamedText("");
     setResult(null);
     setError(null);
+    setDeleteState("idle");
     setStep("form");
+  }
+
+  async function handleDeleteConsulta(consultaId: string) {
+    setDeleteState("deleting");
+    try {
+      const res = await fetch(`/api/consultas/${consultaId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      setDeleteState("deleted");
+    } catch {
+      setError(copy.result.delete.error);
+      setDeleteState("confirming");
+    }
   }
 
   if (step === "disclaimer") {
     return (
       <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>Antes de empezar</h1>
-        <p style={{ whiteSpace: "pre-wrap" }}>{DISCLAIMER_TEXT}</p>
-        <button onClick={handleAcceptDisclaimer}>Entiendo y acepto</button>
+        <h1>{copy.disclaimer.heading}</h1>
+        <p style={{ whiteSpace: "pre-wrap" }}>{copy.disclaimer.text}</p>
+        <button onClick={handleAcceptDisclaimer}>{copy.disclaimer.accept}</button>
       </main>
     );
   }
@@ -326,11 +323,11 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
   if (step === "consent") {
     return (
       <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>Transferencia internacional de datos</h1>
-        <p style={{ whiteSpace: "pre-wrap" }}>{CONSENT_TEXT}</p>
+        <h1>{copy.consent.heading}</h1>
+        <p style={{ whiteSpace: "pre-wrap" }}>{copy.consent.text}</p>
         {error && <p style={{ color: "crimson" }}>{error}</p>}
         <button onClick={handleAcceptConsent} disabled={loading}>
-          {loading ? "Guardando..." : "Acepto"}
+          {loading ? copy.consent.accepting : copy.consent.accept}
         </button>
       </main>
     );
@@ -339,10 +336,10 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
   if (step === "form") {
     return (
       <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>Contanos tu consulta</h1>
+        <h1>{copy.form.heading}</h1>
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <label>
-            Descripción del caso
+            {copy.form.descripcionLabel}
             <textarea
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -355,15 +352,15 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             {!recording ? (
               <button type="button" onClick={startRecording} disabled={transcribing}>
-                Grabar audio
+                {copy.form.grabarAudio}
               </button>
             ) : (
               <button type="button" onClick={stopRecording}>
-                Detener grabación
+                {copy.form.detenerGrabacion}
               </button>
             )}
             <label style={{ cursor: "pointer" }}>
-              O subir un archivo de audio
+              {copy.form.subirAudio}
               <input
                 type="file"
                 accept="audio/*"
@@ -373,14 +370,12 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
               />
             </label>
           </div>
-          {transcribing && <p>Transcribiendo audio...</p>}
-          <p style={{ fontSize: "0.85em", color: "#555" }}>
-            Si usaste audio, revisá y corregí la transcripción en el campo de arriba antes de enviar.
-          </p>
+          {transcribing && <p>{copy.form.transcribiendo}</p>}
+          <p style={{ fontSize: "0.85em", color: "#555" }}>{copy.form.revisarTranscripcion}</p>
 
           {error && <p style={{ color: "crimson" }}>{error}</p>}
           <button type="submit" disabled={!texto.trim() || transcribing}>
-            Enviar consulta
+            {copy.form.submit}
           </button>
         </form>
       </main>
@@ -390,8 +385,8 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
   if (step === "streaming") {
     return (
       <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-        <h1>Analizando tu consulta...</h1>
-        {regenerating && <p>Ajustando la respuesta para asegurar el fundamento legal...</p>}
+        <h1>{copy.streaming.heading}</h1>
+        {regenerating && <p>{copy.streaming.regenerando}</p>}
         <p style={{ whiteSpace: "pre-wrap" }}>{streamedText}</p>
       </main>
     );
@@ -399,18 +394,18 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
 
   return (
     <main style={{ maxWidth: 600, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>Resultado</h1>
+      <h1>{copy.result.heading}</h1>
       {result && result.estado === "completada" && (
         <>
           <p>
-            <strong>Encuadre legal:</strong> {result.respuesta.encuadre_legal}
+            <strong>{copy.result.encuadreLegal}</strong> {result.respuesta.encuadre_legal}
           </p>
           <p style={{ whiteSpace: "pre-wrap" }}>{result.respuesta.texto_respuesta}</p>
-          <h2>Artículos citados</h2>
+          <h2>{copy.result.articulosCitados}</h2>
           <ul>
             {result.respuesta.articulos_citados.map((articulo) => (
               <li key={`${articulo.codigo}-${articulo.articulo}`}>
-                {articulo.codigo}, Art. {articulo.articulo}
+                {articulo.codigo}, {copy.result.articuloPrefix} {articulo.articulo}
               </li>
             ))}
           </ul>
@@ -418,10 +413,47 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
         </>
       )}
       {result && result.estado !== "completada" && <p>{result.mensaje}</p>}
-      {result && (result.estado === "completada" || result.estado === "sin_fundamento") && (
-        <SugerenciasSection consultaId={result.consultaId} />
-      )}
-      <button onClick={handleNewConsultation}>Hacer otra consulta</button>
+      {result &&
+        (result.estado === "completada" || result.estado === "sin_fundamento") &&
+        deleteState !== "deleted" && <SugerenciasSection consultaId={result.consultaId} />}
+
+      {result &&
+        (result.estado === "completada" || result.estado === "sin_fundamento") &&
+        deleteState === "deleted" && <p>{copy.result.eliminada}</p>}
+
+      {result &&
+        (result.estado === "completada" || result.estado === "sin_fundamento") &&
+        deleteState !== "deleted" && (
+          <div style={{ marginTop: 24 }}>
+            {deleteState === "idle" && (
+              <button type="button" onClick={() => setDeleteState("confirming")} style={{ color: "crimson" }}>
+                {copy.result.delete.trigger}
+              </button>
+            )}
+            {deleteState === "confirming" && (
+              <div style={{ border: "1px solid crimson", padding: 12 }}>
+                <p>
+                  <strong>{copy.result.delete.confirmWarning}</strong> {copy.result.delete.confirmPrompt}
+                </p>
+                <div style={{ display: "flex", gap: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteConsulta(result.consultaId)}
+                    style={{ color: "crimson" }}
+                  >
+                    {copy.result.delete.confirm}
+                  </button>
+                  <button type="button" onClick={() => setDeleteState("idle")}>
+                    {copy.result.delete.cancel}
+                  </button>
+                </div>
+              </div>
+            )}
+            {deleteState === "deleting" && <p>{copy.result.delete.confirming}</p>}
+          </div>
+        )}
+
+      <button onClick={handleNewConsultation}>{copy.result.nuevaConsulta}</button>
     </main>
   );
 }

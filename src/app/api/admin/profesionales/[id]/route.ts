@@ -4,6 +4,7 @@ import { profesionales } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess, MotivoRequiredError } from "@/lib/audit";
 import { decryptPii } from "@/lib/crypto/pii";
+import { ERROR_INTERNO, NO_ENCONTRADO } from "@/lib/copy/common";
 
 /**
  * Admin review of a single professional's real DNI/CUIT and matrícula —
@@ -20,7 +21,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/profes
 
     const [row] = await db.select().from(profesionales).where(eq(profesionales.id, id)).limit(1);
     if (!row) {
-      return Response.json({ error: "No encontrado" }, { status: 404 });
+      return Response.json({ error: NO_ENCONTRADO }, { status: 404 });
     }
 
     await logAccess({
@@ -45,6 +46,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/profes
     if (err instanceof MotivoRequiredError) {
       return Response.json({ error: err.message }, { status: 400 });
     }
-    return guardResponse(err) ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guardResponse(err) ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

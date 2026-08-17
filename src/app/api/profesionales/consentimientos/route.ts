@@ -4,6 +4,7 @@ import { profesionales } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { logAccess } from "@/lib/audit";
 import { listReferralsForProfesional } from "@/lib/consultas/professional-referrals";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 /**
  * A professional's own incoming referrals (issue #6, AC #3). No `motivo`
@@ -38,6 +39,6 @@ export async function GET() {
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("GET /api/profesionales/consentimientos failed", err);
-    return guarded ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guarded ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }

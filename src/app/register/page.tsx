@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { auth } from "@/lib/copy/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -35,14 +36,14 @@ export default function RegisterPage() {
 
   return (
     <main style={{ maxWidth: 400, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>Crear cuenta</h1>
+      <h1>{auth.register.heading}</h1>
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <label>
-          Nombre
+          {auth.register.nombreLabel}
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
         </label>
         <label>
-          Email
+          {auth.register.emailLabel}
           <input
             type="email"
             value={email}
@@ -51,7 +52,7 @@ export default function RegisterPage() {
           />
         </label>
         <label>
-          Contraseña
+          {auth.register.passwordLabel}
           <input
             type="password"
             value={password}
@@ -62,7 +63,7 @@ export default function RegisterPage() {
         </label>
         {error && <p style={{ color: "crimson" }}>{error}</p>}
         <button type="submit" disabled={loading}>
-          {loading ? "Creando cuenta..." : "Crear cuenta"}
+          {loading ? auth.register.submitting : auth.register.submit}
         </button>
       </form>
     </main>

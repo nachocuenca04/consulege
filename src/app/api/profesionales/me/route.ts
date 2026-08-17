@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { profesionales } from "@/db/schema";
 import { requireRole, guardResponse } from "@/lib/rbac";
+import { ERROR_INTERNO } from "@/lib/copy/common";
 
 /**
  * Self-service status check — issue #5 AC #3: a rejected professional can
@@ -34,6 +35,6 @@ export async function GET() {
 
     return Response.json(row);
   } catch (err) {
-    return guardResponse(err) ?? Response.json({ error: "Error interno" }, { status: 500 });
+    return guardResponse(err) ?? Response.json({ error: ERROR_INTERNO }, { status: 500 });
   }
 }
