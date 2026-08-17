@@ -1,6 +1,7 @@
 export const dashboard = {
   heading: "Panel",
   sessionAs: "Sesión iniciada como:",
+  nuevaConsulta: "Nueva consulta",
   deleteAccount: {
     trigger: "Eliminar mi cuenta",
     confirmWarning: "¿Estás seguro?",

@@ -5,4 +5,5 @@ export const home = {
     "Argentina, con la posibilidad de referir tu caso a un profesional matriculado en Mendoza.",
   login: "Iniciar sesión",
   register: "Crear cuenta",
+  goToDashboard: "Ir a mi panel",
 };
