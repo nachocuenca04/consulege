@@ -29,11 +29,18 @@ export default async function DashboardPage() {
             {dashboard.sessionAs} <strong className="text-on-surface">{actor.role}</strong>
           </p>
           {actor.role === "cliente" && (
-            <Link href="/consulta" className="block mb-lg">
-              <Button variant="primary" className="w-full">
-                {dashboard.nuevaConsulta}
-              </Button>
-            </Link>
+            <div className="flex flex-col gap-sm mb-lg">
+              <Link href="/consulta">
+                <Button variant="primary" className="w-full">
+                  {dashboard.nuevaConsulta}
+                </Button>
+              </Link>
+              <Link href="/historial">
+                <Button variant="secondary" className="w-full">
+                  {dashboard.verHistorial}
+                </Button>
+              </Link>
+            </div>
           )}
           {actor.role === "profesional" && (
             <Link href="/perfil" className="block mb-lg">

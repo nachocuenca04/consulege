@@ -8,17 +8,9 @@ import { crearConsultaSchema } from "@/lib/validation/consultas";
 import { classifyBranch } from "@/lib/consultas/branch-classifier";
 import { generateResponse } from "@/lib/consultas/generate-response";
 import { ERROR_INTERNO } from "@/lib/copy/common";
+import { FUERA_DE_ALCANCE_MESSAGE, SIN_FUNDAMENTO_MESSAGE, GENERACION_ERROR_MESSAGE } from "@/lib/copy/consulta";
 
 const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-const FUERA_DE_ALCANCE_MESSAGE =
-  "Tu consulta está fuera del alcance de las ramas del derecho que cubrimos actualmente " +
-  "(civil y comercial, laboral, y penal). Te recomendamos consultar directamente con un " +
-  "profesional matriculado.";
-
-const SIN_FUNDAMENTO_MESSAGE =
-  "No encontramos una base normativa clara aplicable a tu caso dentro de los códigos y leyes " +
-  "que cubrimos. Te recomendamos consultar directamente con un profesional matriculado.";
 
 function isSupportedRama(rama: ConsultaRama): rama is RamaDerecho {
   return (RAMAS_DERECHO as readonly string[]).includes(rama);
@@ -106,7 +98,7 @@ function buildConsultationStream(actor: AuthedActor, texto: string, ramaClasific
         }
       } catch (err) {
         console.error("consulta generation failed", err);
-        send("error", { message: "Ocurrió un error al generar tu consulta. Intentá nuevamente." });
+        send("error", { message: GENERACION_ERROR_MESSAGE });
         if (consultaId) {
           await db.update(consultas).set({ estado: "error" }).where(eq(consultas.id, consultaId));
         }

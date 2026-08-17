@@ -2,6 +2,7 @@ export const dashboard = {
   heading: "Panel",
   sessionAs: "Sesión iniciada como:",
   nuevaConsulta: "Nueva consulta",
+  verHistorial: "Ver mi historial",
   verPerfilProfesional: "Ver mi perfil profesional",
   deleteAccount: {
     trigger: "Eliminar mi cuenta",

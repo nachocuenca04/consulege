@@ -13,6 +13,19 @@ const CONSENT_TEXT =
   "fuera de la Argentina, lo que implica una transferencia internacional de tus datos personales " +
   "conforme la Ley 25.326. Al continuar, das tu consentimiento para esta transferencia.";
 
+export const FUERA_DE_ALCANCE_MESSAGE =
+  "Tu consulta está fuera del alcance de las ramas del derecho que cubrimos actualmente " +
+  "(civil y comercial, laboral, y penal). Te recomendamos consultar directamente con un " +
+  "profesional matriculado.";
+
+export const SIN_FUNDAMENTO_MESSAGE =
+  "No encontramos una base normativa clara aplicable a tu caso dentro de los códigos y leyes " +
+  "que cubrimos. Te recomendamos consultar directamente con un profesional matriculado.";
+
+export const GENERACION_ERROR_MESSAGE = "Ocurrió un error al generar tu consulta. Intentá nuevamente.";
+
+export const PROCESANDO_INCOMPLETO_MESSAGE = "Esta consulta quedó incompleta y no se generó un resultado.";
+
 export const consulta = {
   disclaimer: {
     heading: "Antes de empezar",
