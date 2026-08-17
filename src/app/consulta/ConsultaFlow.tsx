@@ -1,136 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Mic, Square, Paperclip, Send, Sparkles, Gavel, Info } from "lucide-react";
+import { useRef, useState } from "react";
+import { Mic, Square, Paperclip, Send, Sparkles } from "lucide-react";
 import { consulta as copy } from "@/lib/copy/consulta";
-import { getRamaDerechoLabel } from "@/lib/copy/profesional";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
+import { ConsultaResultView, type ConsultaOutcome, type RespuestaIa } from "@/components/consulta/ConsultaResultView";
 
 type Step = "disclaimer" | "consent" | "form" | "streaming" | "result";
 
-type ArticuloCitado = { codigo: string; articulo: string; texto: string };
-
-type RespuestaIa = {
-  encuadre_legal: string;
-  articulos_citados: ArticuloCitado[];
-  texto_respuesta: string;
-  nota_alcance: string;
-};
-
-type ResultState =
-  | { estado: "completada"; respuesta: RespuestaIa; consultaId: string }
-  | { estado: "sin_fundamento"; mensaje: string; consultaId: string }
-  | { estado: "fuera_de_alcance" | "error"; mensaje: string };
-
-type SuggestedProfesional = { id: string; colegio: string; especialidad: string[] };
-type ReferralStatus = "idle" | "referring" | "referred" | "granting" | "granted" | "error";
-
-/**
- * Suggested professionals for a completada/sin_fundamento consultation
- * (issue #6). Its own component (not inline in the "result" branch) so its
- * fetch-on-mount effect is scoped to this consultaId, not the whole
- * ConsultaFlow lifecycle.
- */
-function SugerenciasSection({ consultaId }: { consultaId: string }) {
-  const [sugerencias, setSugerencias] = useState<SuggestedProfesional[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [statusByProfesional, setStatusByProfesional] = useState<Record<string, ReferralStatus>>({});
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/consultas/${consultaId}/sugerencias`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) setSugerencias(data.sugerencias ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadError(copy.sugerencias.loadError);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [consultaId]);
-
-  async function referir(profesionalId: string) {
-    setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "referring" }));
-    try {
-      const res = await fetch(`/api/consultas/${consultaId}/consentimiento`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profesionalId }),
-      });
-      if (!res.ok) throw new Error();
-      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "referred" }));
-    } catch {
-      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "error" }));
-    }
-  }
-
-  async function compartirContacto(profesionalId: string) {
-    setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "granting" }));
-    try {
-      const res = await fetch(`/api/consultas/${consultaId}/consentimiento`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profesionalId }),
-      });
-      if (!res.ok) throw new Error();
-      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "granted" }));
-    } catch {
-      setStatusByProfesional((prev) => ({ ...prev, [profesionalId]: "error" }));
-    }
-  }
-
-  if (loadError) return <p className="text-body-sm text-error">{loadError}</p>;
-  if (sugerencias === null) return <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.cargando}</p>;
-  if (sugerencias.length === 0) return null;
-
-  return (
-    <section className="mt-3xl">
-      <h2 className="font-serif text-headline-lg font-semibold text-primary mb-xs">{copy.sugerencias.heading}</h2>
-      <p className="text-body-md text-on-surface-variant max-w-[42rem] mb-lg">{copy.sugerencias.intro}</p>
-      <ul className="grid grid-cols-1 md:grid-cols-3 gap-lg list-none p-0">
-        {sugerencias.map((profesional) => {
-          const status = statusByProfesional[profesional.id] ?? "idle";
-          return (
-            <li key={profesional.id}>
-              <Card className="p-lg h-full flex flex-col">
-                <div className="mb-md">
-                  <VerifiedBadge />
-                </div>
-                <h3 className="font-serif text-headline-md text-primary mb-xs">{profesional.colegio}</h3>
-                <p className="text-body-sm text-on-surface-variant mb-md">
-                  {profesional.especialidad.map((rama) => getRamaDerechoLabel(rama)).join(", ")}
-                </p>
-                <div className="mt-auto">
-                  {status === "idle" && (
-                    <Button variant="secondary" onClick={() => referir(profesional.id)} className="w-full">
-                      {copy.sugerencias.referir}
-                    </Button>
-                  )}
-                  {status === "referring" && <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.enviando}</p>}
-                  {status === "referred" && (
-                    <div className="flex flex-col gap-sm">
-                      <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.referido}</p>
-                      <Button variant="primary" onClick={() => compartirContacto(profesional.id)} className="w-full">
-                        {copy.sugerencias.compartirContacto}
-                      </Button>
-                    </div>
-                  )}
-                  {status === "granting" && <p className="text-body-sm text-on-surface-variant">{copy.sugerencias.compartiendo}</p>}
-                  {status === "granted" && <p className="text-body-sm text-legal-gold font-semibold">{copy.sugerencias.compartido}</p>}
-                  {status === "error" && <p className="text-body-sm text-error">{copy.sugerencias.error}</p>}
-                </div>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
+type Result = { consultaId?: string; outcome: ConsultaOutcome };
 
 function parseSseFrame(frame: string): { event: string; data: unknown } | null {
   const eventMatch = frame.match(/^event: (.+)$/m);
@@ -152,8 +31,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
 
   const [streamedText, setStreamedText] = useState("");
   const [regenerating, setRegenerating] = useState(false);
-  const [result, setResult] = useState<ResultState | null>(null);
-  const [deleteState, setDeleteState] = useState<"idle" | "confirming" | "deleting" | "deleted">("idle");
+  const [result, setResult] = useState<Result | null>(null);
 
   function handleAcceptDisclaimer() {
     setStep(hasConsent ? "form" : "consent");
@@ -276,22 +154,20 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
           } else if (event === "done") {
             if (data.estado === "completada") {
               setResult({
-                estado: "completada",
-                respuesta: data.respuesta as RespuestaIa,
                 consultaId: data.consultaId as string,
+                outcome: { estado: "completada", respuesta: data.respuesta as RespuestaIa },
               });
             } else if (data.estado === "sin_fundamento") {
               setResult({
-                estado: "sin_fundamento",
-                mensaje: data.mensaje as string,
                 consultaId: data.consultaId as string,
+                outcome: { estado: "sin_fundamento", mensaje: data.mensaje as string },
               });
             } else {
-              setResult({ estado: "fuera_de_alcance", mensaje: data.mensaje as string });
+              setResult({ outcome: { estado: "fuera_de_alcance", mensaje: data.mensaje as string } });
             }
             setStep("result");
           } else if (event === "error") {
-            setResult({ estado: "error", mensaje: data.message as string });
+            setResult({ outcome: { estado: "error", mensaje: data.message as string } });
             setStep("result");
           }
         }
@@ -307,20 +183,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
     setStreamedText("");
     setResult(null);
     setError(null);
-    setDeleteState("idle");
     setStep("form");
-  }
-
-  async function handleDeleteConsulta(consultaId: string) {
-    setDeleteState("deleting");
-    try {
-      const res = await fetch(`/api/consultas/${consultaId}`, { method: "DELETE" });
-      if (!res.ok) throw new Error();
-      setDeleteState("deleted");
-    } catch {
-      setError(copy.result.delete.error);
-      setDeleteState("confirming");
-    }
   }
 
   if (step === "disclaimer") {
@@ -434,106 +297,14 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
     );
   }
 
+  if (!result) return null;
+
   return (
-    <main className="flex-grow px-margin-mobile md:px-margin-desktop py-3xl max-w-container-max mx-auto w-full">
-      {result && result.estado === "completada" && (
-        <>
-          <div className="flex items-center gap-sm text-primary mb-md">
-            <Sparkles className="w-5 h-5" />
-            <span className="text-label-md uppercase tracking-widest">{copy.result.heading}</span>
-          </div>
-
-          <Card className="p-lg mb-lg">
-            <p className="text-label-md text-legal-gold mb-xs">{copy.result.encuadreLegal}</p>
-            <p className="font-serif text-headline-md text-primary mb-lg">{result.respuesta.encuadre_legal}</p>
-            <p className="text-body-md text-on-surface-variant whitespace-pre-wrap leading-relaxed">
-              {result.respuesta.texto_respuesta}
-            </p>
-          </Card>
-
-          {result.respuesta.articulos_citados.length > 0 && (
-            <div className="mb-lg">
-              <h2 className="font-serif text-headline-md text-primary mb-md">{copy.result.articulosCitados}</h2>
-              <div className="flex flex-col gap-md">
-                {result.respuesta.articulos_citados.map((articulo) => (
-                  <div
-                    key={`${articulo.codigo}-${articulo.articulo}`}
-                    className="bg-surface-container-low border-l-4 border-legal-gold p-md rounded-r-lg"
-                  >
-                    <div className="flex items-center gap-xs mb-xs text-legal-gold">
-                      <Gavel className="w-4 h-4" />
-                      <span className="text-label-sm">
-                        {articulo.articulo}, {articulo.codigo}
-                      </span>
-                    </div>
-                    <p className="font-serif italic text-body-lg text-on-surface">{articulo.texto}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="bg-surface-container-high/50 border border-outline rounded-xl p-lg flex gap-lg items-center mb-3xl">
-            <div className="bg-primary-container p-md rounded-full text-on-primary-container flex-shrink-0">
-              <Info className="w-5 h-5" />
-            </div>
-            <p className="text-body-sm text-on-surface-variant">{result.respuesta.nota_alcance}</p>
-          </div>
-        </>
-      )}
-
-      {result && result.estado !== "completada" && (
-        <Card className="p-lg mb-3xl max-w-[42rem]">
-          <p className="text-body-md text-on-surface-variant">{result.mensaje}</p>
-        </Card>
-      )}
-
-      {result &&
-        (result.estado === "completada" || result.estado === "sin_fundamento") &&
-        deleteState !== "deleted" && <SugerenciasSection consultaId={result.consultaId} />}
-
-      {result &&
-        (result.estado === "completada" || result.estado === "sin_fundamento") &&
-        deleteState === "deleted" && <p className="text-body-md text-on-surface-variant mt-xl">{copy.result.eliminada}</p>}
-
-      {result &&
-        (result.estado === "completada" || result.estado === "sin_fundamento") &&
-        deleteState !== "deleted" && (
-          <div className="mt-xl">
-            {deleteState === "idle" && (
-              <button
-                type="button"
-                onClick={() => setDeleteState("confirming")}
-                className="text-label-md text-error hover:underline"
-              >
-                {copy.result.delete.trigger}
-              </button>
-            )}
-            {deleteState === "confirming" && (
-              <div className="border border-error rounded-lg p-md max-w-[36rem]">
-                <p className="text-body-sm text-on-surface-variant mb-md">
-                  <strong className="text-on-surface">{copy.result.delete.confirmWarning}</strong>{" "}
-                  {copy.result.delete.confirmPrompt}
-                </p>
-                <div className="flex gap-md">
-                  <Button variant="danger" onClick={() => handleDeleteConsulta(result.consultaId)}>
-                    {copy.result.delete.confirm}
-                  </Button>
-                  <Button variant="secondary" onClick={() => setDeleteState("idle")}>
-                    {copy.result.delete.cancel}
-                  </Button>
-                </div>
-              </div>
-            )}
-            {deleteState === "deleting" && <p className="text-body-sm text-on-surface-variant">{copy.result.delete.confirming}</p>}
-          </div>
-        )}
-
-      <div className="mt-xl">
-        <Button variant="secondary" onClick={handleNewConsultation}>
-          {copy.result.nuevaConsulta}
-        </Button>
-      </div>
-    </main>
+    <ConsultaResultView
+      consultaId={result.consultaId}
+      outcome={result.outcome}
+      onBack={handleNewConsultation}
+      backLabel={copy.result.nuevaConsulta}
+    />
   );
 }
