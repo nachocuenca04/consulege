@@ -10,18 +10,22 @@ const SYSTEM_PROMPT =
   "Ante la duda entre una rama soportada y fuera_de_alcance, elegí la rama soportada solo si el caso encuadra " +
   "con razonable claridad; de lo contrario, fuera_de_alcance.\n\n" +
   "Ramas:\n" +
-  "civil_comercial: derecho civil y comercial (contratos, propiedad, familia, sucesiones, responsabilidad civil, consumidor).\n" +
+  "civil_comercial: derecho civil y comercial general (contratos, propiedad, sucesiones, responsabilidad civil). " +
+  "No incluye relaciones de familia ni relaciones de consumo: para esos casos usá las ramas específicas.\n" +
   "laboral: relaciones de trabajo en relación de dependencia (despidos, salarios, condiciones laborales).\n" +
-  "penal: delitos y proceso penal.\n" +
-  "fuera_de_alcance: cualquier caso que no encuadre claramente en las tres ramas anteriores (por ejemplo: derecho " +
-  "tributario, administrativo, migratorio, de familia internacional, o una consulta que no es un caso legal).";
+  "derecho_consumidor: relaciones de consumo entre un consumidor o usuario y un proveedor de bienes o servicios " +
+  "(compras, garantías, publicidad, productos o servicios defectuosos, prácticas abusivas).\n" +
+  "derecho_familia: matrimonio, uniones convivenciales, divorcio, filiación, adopción, responsabilidad parental, " +
+  "alimentos, régimen patrimonial del matrimonio.\n" +
+  "fuera_de_alcance: cualquier caso que no encuadre claramente en las cuatro ramas anteriores (por ejemplo: derecho " +
+  "penal, tributario, administrativo, migratorio, o una consulta que no es un caso legal).";
 
 function isBranchValue(value: unknown): value is ConsultaRama {
   return typeof value === "string" && (BRANCH_VALUES as readonly string[]).includes(value);
 }
 
 /**
- * Classifies a case description into one of the 3 supported branches or
+ * Classifies a case description into one of the 4 supported branches or
  * "fuera_de_alcance", via a single Structured Outputs call with a
  * strict, enum-constrained JSON schema — the model's output is
  * grammar-constrained to be one of the 4 valid values, not inferred from

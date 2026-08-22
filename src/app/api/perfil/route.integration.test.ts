@@ -145,7 +145,7 @@ describe.skipIf(!hasCreds)("account hard-delete — live cascade", () => {
           userId: profesionalUserId,
           dniCuit: encryptPii("20-88888888-8"),
           matricula: encryptPii("MAT-SET-NULL-TEST"),
-          especialidad: ["penal"],
+          especialidad: ["derecho_familia"],
           estadoVerificacion: "verificado",
           verificadoPor: verifierId,
         })

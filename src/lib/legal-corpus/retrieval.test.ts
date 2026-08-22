@@ -38,7 +38,7 @@ describe("retrieveRelevantArticles", () => {
   });
 
   it("applies the requested topK as the row limit", async () => {
-    await retrieveRelevantArticles("consulta", "penal", 3);
+    await retrieveRelevantArticles("consulta", "derecho_consumidor", 3);
     expect(mockLimit).toHaveBeenCalledWith(3);
   });
 

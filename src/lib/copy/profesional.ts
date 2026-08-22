@@ -3,7 +3,8 @@ import type { RamaDerecho } from "@/db/schema";
 const RAMA_DERECHO_LABELS: Record<RamaDerecho, string> = {
   civil_comercial: "Civil y Comercial",
   laboral: "Laboral",
-  penal: "Penal",
+  derecho_consumidor: "Derecho del Consumidor",
+  derecho_familia: "Derecho de Familia",
 };
 
 /** especialidad columns are stored as text[], not the narrower RamaDerecho[] type — falls back to the raw value for anything unrecognized. */

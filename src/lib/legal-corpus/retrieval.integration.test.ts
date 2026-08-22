@@ -60,16 +60,18 @@ describe.skipIf(!hasCreds)("retrieveRelevantArticles — live corpus", () => {
   it("returns the full requested topK when the branch has enough rows — regression guard for the ivfflat undercounting bug", async () => {
     // Root-caused during ingestion verification: an ivfflat index on
     // `embedding`, combined with the rama_derecho WHERE filter, silently
-    // returned 5 rows for a topK=20 request against Código Penal's 382
-    // rows — ivfflat only scans a small number of clusters by default
-    // (probes=1) and filters after, so genuinely matching rows outside
-    // the probed clusters were dropped rather than returned. Fixed by
-    // removing the index (corpus is ~3,300 rows total — too small to need
-    // approximate search; a plain sequential scan is exact and fast
-    // enough). This test would have caught it immediately.
+    // returned 5 rows for a topK=20 request against a branch with hundreds
+    // of rows (originally caught against Código Penal, since removed from
+    // the supported branches — see the branch-swap migration) — ivfflat
+    // only scans a small number of clusters by default (probes=1) and
+    // filters after, so genuinely matching rows outside the probed
+    // clusters were dropped rather than returned. Fixed by removing the
+    // index (corpus is ~3,300 rows total — too small to need approximate
+    // search; a plain sequential scan is exact and fast enough). This test
+    // would have caught it immediately.
     const results = await retrieveRelevantArticles(
-      "alguien entró a mi casa sin permiso y robó cosas",
-      "penal",
+      "responsabilidad civil por daños causados a otra persona",
+      "civil_comercial",
       20,
     );
     expect(results).toHaveLength(20);

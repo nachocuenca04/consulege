@@ -18,8 +18,8 @@ const shouldRun = process.env.RUN_LEGAL_SOURCE_INTEGRATION_TESTS === "1";
 describe.skipIf(!shouldRun)("LEGAL_SOURCES — live fetch + parse", () => {
   const expectations: Record<string, { minChunks: number; noDuplicates: boolean }> = {
     "Código Civil y Comercial de la Nación": { minChunks: 2600, noDuplicates: true },
-    "Código Penal de la Nación": { minChunks: 350, noDuplicates: true },
     "Ley de Contrato de Trabajo (20.744)": { minChunks: 280, noDuplicates: true },
+    "Ley de Defensa del Consumidor (24.240)": { minChunks: 65, noDuplicates: true },
   };
 
   for (const source of LEGAL_SOURCES) {

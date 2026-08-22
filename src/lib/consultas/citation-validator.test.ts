@@ -37,7 +37,7 @@ describe("validateCitations", () => {
 
   it("drops all declared citations when none match a retrieved chunk", () => {
     const { groundedCitations } = validateCitations(
-      [{ codigo: "Código Penal", articulo: "79" }],
+      [{ codigo: "Código de Minería", articulo: "79" }],
       retrieved,
     );
     expect(groundedCitations).toEqual([]);
