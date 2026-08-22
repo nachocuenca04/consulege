@@ -88,10 +88,14 @@ function SugerenciasSection({ consultaId }: { consultaId: string }) {
       <h2 className="font-serif text-headline-lg font-semibold text-primary mb-xs">{copy.sugerencias.heading}</h2>
       <p className="text-body-md text-on-surface-variant max-w-[42rem] mb-lg">{copy.sugerencias.intro}</p>
       <ul className="grid grid-cols-1 md:grid-cols-3 gap-lg list-none p-0">
-        {sugerencias.map((profesional) => {
+        {sugerencias.map((profesional, index) => {
           const status = statusByProfesional[profesional.id] ?? "idle";
           return (
-            <li key={profesional.id}>
+            <li
+              key={profesional.id}
+              className="animate-card-fade-in-up"
+              style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+            >
               <Card className="p-lg h-full flex flex-col">
                 <div className="mb-md">
                   <VerifiedBadge />
