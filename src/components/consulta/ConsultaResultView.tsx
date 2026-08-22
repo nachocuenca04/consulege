@@ -173,7 +173,7 @@ export function ConsultaResultView({
   const canRefer = Boolean(consultaId) && (outcome.estado === "completada" || outcome.estado === "sin_fundamento");
 
   return (
-    <main className="flex-grow px-margin-mobile md:px-margin-desktop py-3xl max-w-container-max mx-auto w-full">
+    <main className="flex-grow px-margin-mobile md:px-margin-desktop py-3xl max-w-container-max mx-auto w-full animate-step-in">
       {outcome.estado === "completada" && (
         <>
           <div className="flex items-center gap-sm text-primary mb-md">
