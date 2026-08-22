@@ -206,7 +206,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
 
   if (step === "disclaimer") {
     return (
-      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl">
+      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl animate-step-in">
         <Card className="w-full max-w-[36rem] p-xl">
           <h1 className="font-serif text-headline-lg font-semibold text-primary mb-md">{copy.disclaimer.heading}</h1>
           <p className="text-body-md text-on-surface-variant whitespace-pre-wrap mb-lg">{copy.disclaimer.text}</p>
@@ -224,7 +224,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
 
   if (step === "consent") {
     return (
-      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl">
+      <main className="flex-grow flex items-center justify-center px-margin-mobile py-3xl animate-step-in">
         <Card className="w-full max-w-[36rem] p-xl">
           <h1 className="font-serif text-headline-lg font-semibold text-primary mb-md">{copy.consent.heading}</h1>
           <p className="text-body-md text-on-surface-variant whitespace-pre-wrap mb-lg">{copy.consent.text}</p>
@@ -239,7 +239,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
 
   if (step === "form") {
     return (
-      <main className="flex-grow flex flex-col items-center px-margin-mobile md:px-margin-desktop py-3xl max-w-[48rem] mx-auto w-full">
+      <main className="flex-grow flex flex-col items-center px-margin-mobile md:px-margin-desktop py-3xl max-w-[48rem] mx-auto w-full animate-step-in">
         <h1 className="font-serif text-headline-lg-mobile md:text-display-lg-mobile font-bold text-primary text-center mb-xl">
           {copy.form.heading}
         </h1>
@@ -308,7 +308,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
 
   if (step === "streaming") {
     return (
-      <main className="flex-grow flex items-start justify-center px-margin-mobile py-3xl">
+      <main className="flex-grow flex items-start justify-center px-margin-mobile py-3xl animate-step-in">
         <Card className="w-full max-w-[42rem] p-xl">
           <div className="flex items-center gap-sm text-primary mb-md">
             <Sparkles className="w-5 h-5 animate-gentle-pulse" />
