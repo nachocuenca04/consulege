@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { consultas, profiles, RAMAS_DERECHO, type RamaDerecho, type ConsultaRama } from "@/db/schema";
 import { requireRole, guardResponse, type AuthedActor } from "@/lib/rbac";
 import { checkRateLimit, recordRateLimitEvent } from "@/lib/rate-limit";
+import { CONSULTA_RATE_LIMIT_MAX, CONSULTA_RATE_LIMIT_WINDOW_MS, consultaRateLimitKey } from "@/lib/consultas/rate-limit-config";
 import { logAccess } from "@/lib/audit";
 import { crearConsultaSchema } from "@/lib/validation/consultas";
 import { classifyBranch } from "@/lib/consultas/branch-classifier";
@@ -10,13 +11,16 @@ import { generateResponse } from "@/lib/consultas/generate-response";
 import { ERROR_INTERNO } from "@/lib/copy/common";
 import { FUERA_DE_ALCANCE_MESSAGE, SIN_FUNDAMENTO_MESSAGE, GENERACION_ERROR_MESSAGE } from "@/lib/copy/consulta";
 
-const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
-
 function isSupportedRama(rama: ConsultaRama): rama is RamaDerecho {
   return (RAMAS_DERECHO as readonly string[]).includes(rama);
 }
 
-function buildConsultationStream(actor: AuthedActor, texto: string, ramaClasificada: ConsultaRama) {
+function buildConsultationStream(
+  actor: AuthedActor,
+  texto: string,
+  ramaClasificada: ConsultaRama,
+  remainingAfterSubmit: number,
+) {
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
@@ -24,6 +28,8 @@ function buildConsultationStream(actor: AuthedActor, texto: string, ramaClasific
       const send = (event: string, data: unknown) => {
         controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
       };
+
+      send("quota", { remaining: remainingAfterSubmit });
 
       let consultaId: string | undefined;
 
@@ -147,9 +153,11 @@ export async function POST(request: Request) {
     // Rate limit checked — and, once allowed, recorded — before any
     // OpenAI chat-completion/Whisper call. One submission = one quota unit
     // regardless of how many internal calls generation ends up taking.
-    const rateLimitKey = `consulta:${actor.userId}`;
-    const max = Number(process.env.RATE_LIMIT_CONSULTAS_PER_DAY ?? 5);
-    const { allowed } = await checkRateLimit(rateLimitKey, { max, windowMs: RATE_LIMIT_WINDOW_MS });
+    const rateLimitKey = consultaRateLimitKey(actor.userId);
+    const { allowed, remaining } = await checkRateLimit(rateLimitKey, {
+      max: CONSULTA_RATE_LIMIT_MAX,
+      windowMs: CONSULTA_RATE_LIMIT_WINDOW_MS,
+    });
     if (!allowed) {
       return Response.json(
         { error: "Alcanzaste el límite de consultas por hoy. Volvé a intentar mañana." },
@@ -160,7 +168,7 @@ export async function POST(request: Request) {
 
     const ramaClasificada = await classifyBranch(texto);
 
-    return buildConsultationStream(actor, texto, ramaClasificada);
+    return buildConsultationStream(actor, texto, ramaClasificada, remaining - 1);
   } catch (err) {
     const guarded = guardResponse(err);
     if (!guarded) console.error("POST /api/consultas failed before streaming", err);

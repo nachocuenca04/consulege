@@ -1,5 +1,6 @@
 import { requireRole, guardResponse } from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { CONSULTA_RATE_LIMIT_MAX, CONSULTA_RATE_LIMIT_WINDOW_MS, consultaRateLimitKey } from "@/lib/consultas/rate-limit-config";
 import { transcribeAudio } from "@/lib/audio/transcribe";
 import { ERROR_INTERNO } from "@/lib/copy/common";
 
@@ -11,7 +12,6 @@ const ALLOWED_MIME_TYPES = new Set([
   "audio/x-wav",
   "audio/mpeg",
 ]);
-const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Transcribes a user's audio case description (issue #4's two-step
@@ -25,10 +25,9 @@ export async function POST(request: Request) {
 
     // Check-only: re-recording for accuracy shouldn't burn the day's
     // consultation quota. The real slot is consumed at submission time.
-    const max = Number(process.env.RATE_LIMIT_CONSULTAS_PER_DAY ?? 5);
-    const { allowed } = await checkRateLimit(`consulta:${actor.userId}`, {
-      max,
-      windowMs: RATE_LIMIT_WINDOW_MS,
+    const { allowed } = await checkRateLimit(consultaRateLimitKey(actor.userId), {
+      max: CONSULTA_RATE_LIMIT_MAX,
+      windowMs: CONSULTA_RATE_LIMIT_WINDOW_MS,
     });
     if (!allowed) {
       return Response.json(
