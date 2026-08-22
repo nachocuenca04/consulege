@@ -15,8 +15,8 @@ const CONSENT_TEXT =
 
 export const FUERA_DE_ALCANCE_MESSAGE =
   "Tu consulta está fuera del alcance de las ramas del derecho que cubrimos actualmente " +
-  "(civil y comercial, laboral, y penal). Te recomendamos consultar directamente con un " +
-  "profesional matriculado.";
+  "(civil y comercial, laboral, derecho del consumidor, y derecho de familia). Te recomendamos " +
+  "consultar directamente con un profesional matriculado.";
 
 export const SIN_FUNDAMENTO_MESSAGE =
   "No encontramos una base normativa clara aplicable a tu caso dentro de los códigos y leyes " +

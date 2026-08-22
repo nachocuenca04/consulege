@@ -23,7 +23,7 @@ const hasCreds = !!process.env.DATABASE_URL && !!process.env.OPENAI_API_KEY;
 /**
  * Golden-set regression suite (issue #4). Runs the real pipeline —
  * classification, retrieval, generation, citation validation — against a
- * labeled set of case descriptions spanning the 3 supported branches plus
+ * labeled set of case descriptions spanning the 4 supported branches plus
  * out-of-scope and supported-but-ungroundable edge cases.
  *
  * Deliberately NOT part of the default `npm test` run (see
@@ -31,15 +31,17 @@ const hasCreds = !!process.env.DATABASE_URL && !!process.env.OPENAI_API_KEY;
  * makes real chat-completion + embedding API calls, so this runs as a
  * separate pre-deploy/nightly job, not on every commit.
  *
- * Starter set: 16 cases (6 civil_comercial, 5 laboral, 3 penal, 3
- * fuera_de_alcance). First live run (2026-08, gpt-5.4-mini/gpt-5.5)
- * revealed the two originally-authored "ungroundable" cases don't actually
- * exercise that path: with topK=5 and MIN_SIMILARITY_THRESHOLD=0.3, even
- * a maximally vague in-branch query ("tengo un problema en mi trabajo,
- * ¿qué puedo hacer?") retrieves and grounds successfully — the 3 codes are
- * broad/principle-based enough that almost anything genuinely in-branch
- * finds *something* to cite. Reclassified those two as groundable (their
- * true observed behavior) rather than keep guessing at a case that
+ * Set: 23 cases (4 civil_comercial, 5 laboral, 5 derecho_consumidor, 5
+ * derecho_familia, 4 fuera_de_alcance — including one former "penal" case
+ * reclassified as fuera_de_alcance, exercising the branch-removal itself).
+ * First live run (2026-08, gpt-5.4-mini/gpt-5.5) on the original 3-branch
+ * set revealed the two originally-authored "ungroundable" cases don't
+ * actually exercise that path: with topK=5 and MIN_SIMILARITY_THRESHOLD=0.3,
+ * even a maximally vague in-branch query ("tengo un problema en mi trabajo,
+ * ¿qué puedo hacer?") retrieves and grounds successfully — the underlying
+ * codes are broad/principle-based enough that almost anything genuinely
+ * in-branch finds *something* to cite. Reclassified those two as groundable
+ * (their true observed behavior) rather than keep guessing at a case that
  * reliably triggers sin_fundamento.
  *
  * Real "ungroundable" coverage is a genuine gap, not solved here: it

@@ -32,10 +32,22 @@ describe("classifyBranch", () => {
     expect(result).toBe("civil_comercial");
   });
 
-  it("classifies a criminal case as penal", async () => {
-    mockCreate.mockResolvedValue(structuredResponse("penal"));
+  it("classifies a consumer-protection case as derecho_consumidor", async () => {
+    mockCreate.mockResolvedValue(structuredResponse("derecho_consumidor"));
+    const result = await classifyBranch("Compré un producto con garantía y la tienda no me lo quiere cambiar.");
+    expect(result).toBe("derecho_consumidor");
+  });
+
+  it("classifies a family-law case as derecho_familia", async () => {
+    mockCreate.mockResolvedValue(structuredResponse("derecho_familia"));
+    const result = await classifyBranch("Me quiero divorciar y no sé qué pasos seguir.");
+    expect(result).toBe("derecho_familia");
+  });
+
+  it("classifies a criminal case as fuera_de_alcance", async () => {
+    mockCreate.mockResolvedValue(structuredResponse("fuera_de_alcance"));
     const result = await classifyBranch("Me robaron el auto y quiero hacer la denuncia.");
-    expect(result).toBe("penal");
+    expect(result).toBe("fuera_de_alcance");
   });
 
   it("classifies an unsupported case as fuera_de_alcance", async () => {

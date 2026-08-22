@@ -3,7 +3,7 @@ import { pgTable, uuid, text, timestamp, jsonb, date, vector, boolean, unique } 
 /** Matches OpenAI's text-embedding-3-small output dimension. */
 export const EMBEDDING_DIMENSIONS = 1536;
 
-export const RAMAS_DERECHO = ["civil_comercial", "laboral", "penal"] as const;
+export const RAMAS_DERECHO = ["civil_comercial", "laboral", "derecho_consumidor", "derecho_familia"] as const;
 export type RamaDerecho = (typeof RAMAS_DERECHO)[number];
 
 /**
@@ -104,9 +104,12 @@ export const profesionales = pgTable("profesionales", {
 /**
  * Chunked, embedded legal corpus (issue #3) — grounds the AI consultation's
  * citations (issue #4) so it can only cite articles that were actually
- * retrieved, never hallucinated. v1 scope: codes/statutes only, 3 branches
- * (civil_comercial, laboral, penal) — see epic #1 for why jurisprudencia is
- * out of scope.
+ * retrieved, never hallucinated. v1 scope: codes/statutes only, 4 branches
+ * (civil_comercial, laboral, derecho_consumidor, derecho_familia) — see
+ * epic #1 for why jurisprudencia is out of scope. Penal was in v1's initial
+ * 3-branch set but was removed (criminal-law liability risk, and legal
+ * representation is typically mandatory there) in favor of derecho_consumidor
+ * and derecho_familia.
  */
 export const legalCorpusChunks = pgTable("legal_corpus_chunks", {
   id: uuid("id").primaryKey().defaultRandom(),

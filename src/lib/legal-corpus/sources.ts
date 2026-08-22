@@ -20,13 +20,11 @@ const civilYComercialRange: ExtractRangeOptions = {
   endMarker: "ANEXO II",
 };
 
-const codigoPenalRange: ExtractRangeOptions = {
-  startMarker: "LIBRO PRIMERO",
-  startMarkerOccurrence: "last",
+const leyContratoTrabajoRange: ExtractRangeOptions = {
   endMarker: "Antecedentes Normativos",
 };
 
-const leyContratoTrabajoRange: ExtractRangeOptions = {
+const leyDefensaConsumidorRange: ExtractRangeOptions = {
   endMarker: "Antecedentes Normativos",
 };
 
@@ -39,20 +37,27 @@ export const LEGAL_SOURCES: LegalSource[] = [
       chunkByArticle(extractSubstantiveRange(htmlToPlainText(rawHtml), civilYComercialRange)),
   },
   {
-    codigo: "Código Penal de la Nación",
-    ramaDerecho: "penal",
-    url: "https://servicios.infoleg.gob.ar/infolegInternet/anexos/15000-19999/16546/texact.htm",
-    parse: (rawHtml) =>
-      chunkByArticle(extractSubstantiveRange(htmlToPlainText(rawHtml), codigoPenalRange)),
-  },
-  {
     codigo: "Ley de Contrato de Trabajo (20.744)",
     ramaDerecho: "laboral",
     url: "https://servicios.infoleg.gob.ar/infolegInternet/anexos/25000-29999/25552/texact.htm",
     // chunkByArticleParagraphs needs <p> boundaries intact, so it takes raw
-    // HTML directly — unlike the other two, it must NOT go through
+    // HTML directly — unlike the others, it must NOT go through
     // htmlToPlainText first (that would strip the very boundaries it needs).
     parse: (rawHtml) =>
       chunkByArticleParagraphs(extractSubstantiveRange(rawHtml, leyContratoTrabajoRange)),
+  },
+  {
+    codigo: "Ley de Defensa del Consumidor (24.240)",
+    ramaDerecho: "derecho_consumidor",
+    url: "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/638/texact.htm",
+    // Same dash-separated-inline convention as the Civil Code (confirmed
+    // against the real document during the branch-swap spike) — despite one
+    // benign quirk in the source itself: a later amendment (Ley 26.361)
+    // duplicated article number 66, which InfoLEG's own annotation on the
+    // page acknowledges. chunkByArticle resolves it the same defensible way
+    // it already handles the Civil Code's known publisher typos: caught via
+    // post-ingestion article-count QA, not a riskier parsing workaround.
+    parse: (rawHtml) =>
+      chunkByArticle(extractSubstantiveRange(htmlToPlainText(rawHtml), leyDefensaConsumidorRange)),
   },
 ];

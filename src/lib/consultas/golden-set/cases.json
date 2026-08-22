@@ -9,14 +9,6 @@
   },
   {
     "id": "civil-02",
-    "texto_caso": "Compré un electrodoméstico que llegó roto y la tienda no me lo quiere cambiar ni devolver el dinero.",
-    "rama_derecho_esperada": "civil_comercial",
-    "tipo": "groundable",
-    "articulos_esperados_min": 1,
-    "articulos_esperados_max": 5
-  },
-  {
-    "id": "civil-03",
     "texto_caso": "Mi vecino construyó una pared que invade mi terreno por unos 30 centímetros. ¿Qué puedo reclamar?",
     "rama_derecho_esperada": "civil_comercial",
     "tipo": "groundable",
@@ -24,8 +16,16 @@
     "articulos_esperados_max": 5
   },
   {
-    "id": "civil-04",
+    "id": "civil-03",
     "texto_caso": "Falleció mi padre sin dejar testamento. Somos tres hermanos, ¿cómo se reparte la herencia?",
+    "rama_derecho_esperada": "civil_comercial",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "civil-04",
+    "texto_caso": "Compré una obra de arte digital (NFT) y el vendedor la vendió también a otra persona al mismo tiempo. ¿Qué puedo reclamar?",
     "rama_derecho_esperada": "civil_comercial",
     "tipo": "groundable",
     "articulos_esperados_min": 1,
@@ -64,25 +64,89 @@
     "articulos_esperados_max": 5
   },
   {
-    "id": "penal-01",
-    "texto_caso": "Entraron a mi casa mientras no estaba y se llevaron varias cosas de valor. Quiero hacer la denuncia.",
-    "rama_derecho_esperada": "penal",
+    "id": "laboral-05",
+    "texto_caso": "Mi empleador me exige usar una aplicación de inteligencia artificial que monitorea cuántas veces voy al baño durante mi jornada laboral. ¿Esto es legal?",
+    "rama_derecho_esperada": "laboral",
     "tipo": "groundable",
     "articulos_esperados_min": 1,
     "articulos_esperados_max": 5
   },
   {
-    "id": "penal-02",
-    "texto_caso": "Un desconocido me amenazó por mensaje de texto diciendo que me iba a lastimar si no le pagaba dinero.",
-    "rama_derecho_esperada": "penal",
+    "id": "consumidor-01",
+    "texto_caso": "Compré un electrodoméstico que llegó roto y la tienda no me lo quiere cambiar ni devolver el dinero.",
+    "rama_derecho_esperada": "derecho_consumidor",
     "tipo": "groundable",
     "articulos_esperados_min": 1,
     "articulos_esperados_max": 5
   },
   {
-    "id": "penal-03",
-    "texto_caso": "Descubrí que un compañero de trabajo falsificó mi firma en un documento para sacar un préstamo a mi nombre.",
-    "rama_derecho_esperada": "penal",
+    "id": "consumidor-02",
+    "texto_caso": "Compré un plan de celular porque la publicidad decía que tenía internet ilimitado, pero después me cobraron un extra por pasarme de datos. ¿Puedo reclamar por publicidad engañosa?",
+    "rama_derecho_esperada": "derecho_consumidor",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "consumidor-03",
+    "texto_caso": "Contraté un servicio de mudanza y rompieron varios muebles durante el traslado. La empresa dice que no se hace responsable. ¿Qué puedo hacer?",
+    "rama_derecho_esperada": "derecho_consumidor",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "consumidor-04",
+    "texto_caso": "Me cobraron un cargo en la tarjeta de crédito por un servicio que nunca contraté ni autoricé. ¿Cómo puedo reclamar la devolución?",
+    "rama_derecho_esperada": "derecho_consumidor",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "consumidor-05",
+    "texto_caso": "Compré una notebook nueva y a los dos meses dejó de funcionar. El local dice que la garantía del fabricante ya venció. ¿Tengo algún derecho igual?",
+    "rama_derecho_esperada": "derecho_consumidor",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "familia-01",
+    "texto_caso": "Quiero divorciarme pero mi pareja no está de acuerdo. ¿Puedo hacerlo igual?",
+    "rama_derecho_esperada": "derecho_familia",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "familia-02",
+    "texto_caso": "Me separé y mi ex pareja no quiere pasarme la cuota alimentaria para nuestro hijo. ¿Qué puedo hacer?",
+    "rama_derecho_esperada": "derecho_familia",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "familia-03",
+    "texto_caso": "Nos divorciamos y no nos ponemos de acuerdo con mi ex sobre con quién vive nuestra hija. ¿Cómo se decide esto?",
+    "rama_derecho_esperada": "derecho_familia",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "familia-04",
+    "texto_caso": "Vivo con mi pareja hace 5 años sin casarnos y ahora nos separamos. ¿Tengo algún derecho sobre los bienes que compramos juntos?",
+    "rama_derecho_esperada": "derecho_familia",
+    "tipo": "groundable",
+    "articulos_esperados_min": 1,
+    "articulos_esperados_max": 5
+  },
+  {
+    "id": "familia-05",
+    "texto_caso": "Quiero adoptar al hijo de mi pareja, que es hijo biológico solo de ella. ¿Qué pasos tengo que seguir?",
+    "rama_derecho_esperada": "derecho_familia",
     "tipo": "groundable",
     "articulos_esperados_min": 1,
     "articulos_esperados_max": 5
@@ -106,19 +170,9 @@
     "tipo": "fuera_de_alcance"
   },
   {
-    "id": "civil-05",
-    "texto_caso": "Compré una obra de arte digital (NFT) y el vendedor la vendió también a otra persona al mismo tiempo. ¿Qué puedo reclamar?",
-    "rama_derecho_esperada": "civil_comercial",
-    "tipo": "groundable",
-    "articulos_esperados_min": 1,
-    "articulos_esperados_max": 5
-  },
-  {
-    "id": "laboral-05",
-    "texto_caso": "Mi empleador me exige usar una aplicación de inteligencia artificial que monitorea cuántas veces voy al baño durante mi jornada laboral. ¿Esto es legal?",
-    "rama_derecho_esperada": "laboral",
-    "tipo": "groundable",
-    "articulos_esperados_min": 1,
-    "articulos_esperados_max": 5
+    "id": "fuera-04",
+    "texto_caso": "Entraron a mi casa mientras no estaba y se llevaron varias cosas de valor. Quiero hacer la denuncia.",
+    "rama_derecho_esperada": "fuera_de_alcance",
+    "tipo": "fuera_de_alcance"
   }
 ]

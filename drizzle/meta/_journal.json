@@ -43,6 +43,13 @@
       "when": 1786324307426,
       "tag": "0005_minor_moonstone",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1786996328754,
+      "tag": "0006_swap_penal_for_consumidor_familia",
+      "breakpoints": true
     }
   ]
 }
