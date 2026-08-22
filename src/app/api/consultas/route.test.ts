@@ -111,6 +111,19 @@ describe("POST /api/consultas — rate limit gate", () => {
     expect(text).toContain('"consultaId":"consulta-1"');
   });
 
+  it("emits the post-submission remaining quota as the first SSE event", async () => {
+    mockCheckRateLimit.mockResolvedValue({ allowed: true, remaining: 4 });
+    mockClassifyBranch.mockResolvedValue("civil_comercial");
+    mockGenerateResponse.mockResolvedValue({ estado: "sin_fundamento", respuestaIa: null });
+
+    const response = await POST(jsonRequest({ texto: "Mi vecino no me paga el alquiler." }));
+    const text = await drainStream(response);
+
+    // remaining was 4 *before* this submission's slot was recorded.
+    expect(text.indexOf("event: quota")).toBe(0);
+    expect(text).toContain('"remaining":3');
+  });
+
   it("blocks with CONSENT_REQUIRED and never checks the rate limit when consent is missing", async () => {
     mockLimit.mockResolvedValue([{ consentimientoTransfIntlEn: null }]);
 

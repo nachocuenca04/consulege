@@ -18,13 +18,20 @@ function parseSseFrame(frame: string): { event: string; data: unknown } | null {
   return { event: eventMatch[1], data: JSON.parse(dataMatch[1]) };
 }
 
-export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
+export function ConsultaFlow({
+  hasConsent,
+  remainingConsultas,
+}: {
+  hasConsent: boolean;
+  remainingConsultas: number;
+}) {
   const [step, setStep] = useState<Step>("disclaimer");
   const [texto, setTexto] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [stageIndex, setStageIndex] = useState(0);
+  const [remaining, setRemaining] = useState(remainingConsultas);
 
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -163,7 +170,9 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
           if (!parsed) continue;
           const { event, data } = parsed as { event: string; data: Record<string, unknown> };
 
-          if (event === "token") {
+          if (event === "quota") {
+            setRemaining(data.remaining as number);
+          } else if (event === "token") {
             setStreamedText((prev) => prev + (data.text as string));
           } else if (event === "regenerando") {
             setRegenerating(true);
@@ -240,9 +249,15 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
   if (step === "form") {
     return (
       <main className="flex-grow flex flex-col items-center px-margin-mobile md:px-margin-desktop py-3xl max-w-[48rem] mx-auto w-full animate-step-in">
-        <h1 className="font-serif text-headline-lg-mobile md:text-display-lg-mobile font-bold text-primary text-center mb-xl">
+        <h1 className="font-serif text-headline-lg-mobile md:text-display-lg-mobile font-bold text-primary text-center mb-xs">
           {copy.form.heading}
         </h1>
+        <p
+          key={remaining}
+          className={`text-body-sm text-center mb-xl animate-counter-fade ${remaining <= 0 ? "text-error" : "text-on-surface-variant"}`}
+        >
+          {remaining <= 0 ? copy.form.quotaExhausted : copy.form.quotaRemaining(remaining)}
+        </p>
         <form
           onSubmit={handleSubmit}
           className="w-full bg-surface-container-lowest rounded-xl shadow-legal border border-outline-variant p-sm focus-within:ring-2 focus-within:ring-primary transition-all"
@@ -293,7 +308,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
                 />
               </label>
             </div>
-            <Button type="submit" disabled={!texto.trim() || transcribing}>
+            <Button type="submit" disabled={!texto.trim() || transcribing || remaining <= 0}>
               {copy.form.submit}
               <Send className="w-4 h-4" />
             </Button>

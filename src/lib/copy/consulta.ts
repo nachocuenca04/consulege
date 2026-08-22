@@ -52,6 +52,8 @@ export const consulta = {
     transcribirError: "Error al transcribir el audio.",
     enviarError: "Error al enviar tu consulta.",
     respuestaSinContenido: "Respuesta sin contenido.",
+    quotaRemaining: (n: number) => (n === 1 ? "Te queda 1 consulta hoy." : `Te quedan ${n} consultas hoy.`),
+    quotaExhausted: "Alcanzaste el límite de consultas por hoy. Volvé a intentar mañana.",
   },
   streaming: {
     stages: [
