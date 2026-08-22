@@ -54,7 +54,11 @@ export const consulta = {
     respuestaSinContenido: "Respuesta sin contenido.",
   },
   streaming: {
-    heading: "Analizando tu consulta...",
+    stages: [
+      "Analizando tu consulta...",
+      "Buscando normativa aplicable...",
+      "Redactando respuesta...",
+    ],
     regenerando: "Ajustando la respuesta para asegurar el fundamento legal...",
   },
   result: {

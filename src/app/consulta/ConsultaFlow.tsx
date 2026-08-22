@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Mic, Square, Paperclip, Send, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Mic, Square, Paperclip, Send, Sparkles, Check } from "lucide-react";
 import { consulta as copy } from "@/lib/copy/consulta";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -23,6 +23,8 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
   const [texto, setTexto] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
+  const [stageIndex, setStageIndex] = useState(0);
 
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -34,8 +36,22 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
   const [result, setResult] = useState<Result | null>(null);
 
   function handleAcceptDisclaimer() {
-    setStep(hasConsent ? "form" : "consent");
+    setDisclaimerAccepted(true);
+    setTimeout(() => setStep(hasConsent ? "form" : "consent"), 260);
   }
+
+  useEffect(() => {
+    if (step !== "streaming") return;
+    const interval = setInterval(() => {
+      setStageIndex((i) => Math.min(i + 1, copy.streaming.stages.length - 1));
+    }, 2200);
+    return () => clearInterval(interval);
+  }, [step]);
+
+  // Once real tokens are streaming in, the wait is over — jump straight to
+  // the last stage rather than waiting for the timer to catch up.
+  const displayedStageIndex =
+    streamedText.length > 0 ? copy.streaming.stages.length - 1 : stageIndex;
 
   async function handleAcceptConsent() {
     setLoading(true);
@@ -108,6 +124,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
     setStreamedText("");
     setRegenerating(false);
     setResult(null);
+    setStageIndex(0);
     setStep("streaming");
 
     try {
@@ -150,6 +167,7 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
             setStreamedText((prev) => prev + (data.text as string));
           } else if (event === "regenerando") {
             setRegenerating(true);
+            setStageIndex(0);
             setStreamedText("");
           } else if (event === "done") {
             if (data.estado === "completada") {
@@ -192,7 +210,13 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
         <Card className="w-full max-w-[36rem] p-xl">
           <h1 className="font-serif text-headline-lg font-semibold text-primary mb-md">{copy.disclaimer.heading}</h1>
           <p className="text-body-md text-on-surface-variant whitespace-pre-wrap mb-lg">{copy.disclaimer.text}</p>
-          <Button onClick={handleAcceptDisclaimer}>{copy.disclaimer.accept}</Button>
+          <Button onClick={handleAcceptDisclaimer} disabled={disclaimerAccepted} className="min-w-[9rem]">
+            {disclaimerAccepted ? (
+              <Check className="w-4 h-4 animate-checkmark-pop" strokeWidth={2.5} />
+            ) : (
+              copy.disclaimer.accept
+            )}
+          </Button>
         </Card>
       </main>
     );
@@ -287,8 +311,10 @@ export function ConsultaFlow({ hasConsent }: { hasConsent: boolean }) {
       <main className="flex-grow flex items-start justify-center px-margin-mobile py-3xl">
         <Card className="w-full max-w-[42rem] p-xl">
           <div className="flex items-center gap-sm text-primary mb-md">
-            <Sparkles className="w-5 h-5" />
-            <span className="text-label-md uppercase tracking-widest">{copy.streaming.heading}</span>
+            <Sparkles className="w-5 h-5 animate-gentle-pulse" />
+            <span key={displayedStageIndex} className="text-label-md uppercase tracking-widest animate-stage-fade">
+              {copy.streaming.stages[displayedStageIndex]}
+            </span>
           </div>
           {regenerating && <p className="text-body-sm text-on-surface-variant mb-md">{copy.streaming.regenerando}</p>}
           <p className="text-body-md text-on-surface-variant whitespace-pre-wrap">{streamedText}</p>
